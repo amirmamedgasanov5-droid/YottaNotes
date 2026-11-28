@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Квадраты</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000}
+  body{display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;overflow:hidden;background:#000}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:"DejaVu Sans","Trebuchet MS","Segoe UI",system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="stage"><svg id="svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"></svg></div>
+<script src="../shared/engine.js"></script>
+<script src="../shared/fx.js"></script>
+<script>
+E.TOTAL = 162; E.W = 1280; E.H = 720; const END = 162;
+const { el, G, raw } = E; const OUT = '#05060a';
+let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const SC = { el: [6, 38], ap: [38, 72], ph: [72, 106], pn: [106, 126], mr: [126, 152], fn: [152, END] };
+function trk(node, pts) { let x = 0, y = 0, r = 0, s = 1, f = 1, o = 1; E.anim(node, pts.sort((a, b) => a[0] - b[0]).map(([t, px, py, pr, ps, pf, po]) => { if (px !== undefined) x = px; if (py !== undefined) y = py; if (pr !== undefined) r = pr; if (ps !== undefined) s = ps; if (pf !== undefined) f = pf; if (po !== undefined) o = po; return [t, { transform: `translate(${x}px,${y}px) rotate(${r}deg) scale(${s * f},${s})`, opacity: o }]; })); }
+const rot = (node, ox, oy, pts) => { node.style.transformOrigin = `${ox}px ${oy}px`; E.anim(node, pts.map(([t, d]) => [t, { transform: `rotate(${d}deg)` }])); };
+const txt = (p, x, y, s, size = 40, col = '#fff', anchor = 'middle', w = 800, stroke = 0) => { const t = el('text', { x, y, 'font-size': size, 'font-weight': w, fill: col, 'text-anchor': anchor }, p); if (stroke) { t.setAttribute('stroke', OUT); t.setAttribute('stroke-width', stroke); t.setAttribute('paint-order', 'stroke'); } t.textContent = s; return t; };
+const D = E.defs;
+const grad = (id, stops, x2 = 0, y2 = 1) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2, y2 }, D); stops.forEach(([o, c, a = 1]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g)); };
+grad('wallE', [[0, '#2a2e36'], [1, '#14161b']]); grad('wallA', [[0, '#1a2233'], [1, '#0c1018']]); grad('hall', [[0, '#1d2b25'], [1, '#0a100d']]); grad('beam', [[0, '#fff', .9], [1, '#fff', 0]], 1, 0);
+const rg = el('radialGradient', { id: 'vign', cx: .5, cy: .5, r: .75 }, D); [[.45, '#000', 0], [1, '#000', .9]].forEach(([o, c, a]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, rg));
+
+/* ---------- people: dark silhouettes with a censorship-mosaic instead of a face ---------- */
+const SKINS = ['#d9a878', '#c18f62', '#a87449', '#e6c19a', '#8d6140'];
+function Person(parent, o = {}) {
+  const coat = o.coat || '#2b303c', pants = o.pants || '#14161d', rim = 'rgba(150,185,255,.35)';
+  const root = E.G(parent), body = E.G(root);
+  raw(body, `<rect x="-36" y="-196" width="30" height="196" rx="8" fill="${pants}" stroke="${rim}" stroke-width="2"/><rect x="6" y="-196" width="30" height="196" rx="8" fill="${pants}" stroke="${rim}" stroke-width="2"/><rect x="-42" y="-12" width="40" height="14" rx="6" fill="#050608"/><rect x="2" y="-12" width="40" height="14" rx="6" fill="#050608"/><path d="M-62 -350 Q-62 -372 -34 -374 L34 -374 Q62 -372 62 -350 L58 -180 L-58 -180Z" fill="${coat}" stroke="${rim}" stroke-width="2.4"/><rect x="-14" y="-388" width="28" height="22" fill="#a07a5a"/>`);
+  const armL = E.G(body), armR = E.G(body);
+  [[armL, -58, -1], [armR, 58, 1]].forEach(([a, px, sg]) => { raw(a, `<rect x="${px - 13}" y="-352" width="26" height="176" rx="12" fill="${coat}" stroke="${rim}" stroke-width="2"/><circle cx="${px}" cy="-170" r="15" fill="#b08a68"/>`); a.style.transformOrigin = `${px}px -345px`; });
+  const head = E.G(body); head.style.transformOrigin = '0px -390px';
+  raw(head, `<rect x="-47" y="-488" width="94" height="112" rx="6" fill="#000" opacity=".0"/>`);
+  const lv = [{ c: 12 }, { c: 21 }, { c: 36 }], groups = [];
+  lv.forEach((l, li) => { const vs = []; for (let v = 0; v < 3; v++) { const g = E.G(head); const cols = Math.max(2, Math.round(88 / l.c)), rows = Math.max(2, Math.round(104 / l.c)), cw = 88 / cols, ch = 104 / rows;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { let f = SKINS[Math.floor(rnd() * SKINS.length)]; if (li === 0 && r === 3 && (c === 2 || c === cols - 3)) f = '#2a1a12'; if (rnd() < .14) f = '#3b3430'; el('rect', { x: -44 + c * cw, y: -490 + r * ch, width: cw + .6, height: ch + .6, fill: f }, g); }
+    E.vis(g, [[-1, -.5]]); vs.push(g); } groups.push(vs); });
+  const wins = lv.map(() => [[], [], []]);
+  const api = { root, body, head, armL, armR, mosaic(list) { list.forEach(([t0, t1, level]) => { let k = 0; for (let t = t0; t < t1 - .01; t += .2, k++) wins[level][k % 3].push([t, Math.min(t1, t + .2)]); }); }, flush() { groups.forEach((vs, li) => vs.forEach((g, v) => E.vis(g, wins[li][v].length ? wins[li][v] : [[-1, -.5]]))); } };
+  return api;
+}
+const grain = [1, 2, 3].map(i => { const f = el('filter', { id: 'gr' + i, x: 0, y: 0, width: '100%', height: '100%' }, D); el('feTurbulence', { type: 'fractalNoise', baseFrequency: '.9', numOctaves: 2, seed: i * 7 }, f); el('feColorMatrix', { type: 'saturate', values: '0' }, f); return i; });
+
+/* ---------- SCENE 1: elevator ---------- */
+const hero1 = {}, woman1 = {};
+E.scene(SC.el[0], SC.el[1], g => {
+  raw(g, `<rect width="1280" height="720" fill="url(#wallE)"/><rect x="60" y="40" width="1160" height="620" fill="none" stroke="#3a3f49" stroke-width="6"/><path d="M640 40 V660" stroke="#0b0c10" stroke-width="5"/><rect x="0" y="650" width="1280" height="70" fill="#0c0d11"/><rect x="60" y="410" width="1160" height="12" fill="#5a606c"/><rect x="1110" y="190" width="70" height="200" rx="8" fill="#1b1d23" stroke="#4a505c" stroke-width="3"/>`);
+  for (let i = 0; i < 6; i++) { const c = el('circle', { cx: 1145, cy: 220 + i * 28, r: 9, fill: i === 2 ? '#ff7a3d' : '#3a3d45', stroke: '#6a707c', 'stroke-width': 2 }, g); }
+  const lamp = el('rect', { x: 420, y: 6, width: 440, height: 22, rx: 8, fill: '#ffb454' }, g); E.flicker(lamp, .95, 5);
+  const glow = el('ellipse', { cx: 640, cy: 200, rx: 520, ry: 380, fill: '#ffb454', opacity: .07 }, g);
+  const ind = E.G(g); [['5', 6, 12], ['4', 12, 15], ['3', 15, 18], ['2', 18, 21], ['—', 21, 36]].forEach(([t, a, b]) => { const tx = txt(ind, 640, 130, t, 70, '#ff6a3d', 'middle', 900); tx.style.fontFamily = 'monospace'; E.vis(tx, [[a, b]]); });
+  const h = Person(g, { coat: '#28303a' }); hero1.p = h; const w = Person(g, { coat: '#3a2430' }); woman1.p = w;
+  trk(h.root, [[0, 430, 660, 0, 1.0]]); trk(w.root, [[0, 840, 660, 0, 1.0, 1, 0], [10.3, 840, 660, 0, 1.0, 1, 0], [10.4, 840, 660, 0, 1.0, 1, 1], [32.6, 840, 660, 0, 1.0, 1, 1], [35.6, 640, 700, 0, 1.6, 1, 1], [36.6, 640, 760, 0, 2.2, 1, 0]]);
+  h.mosaic([[6, SC.el[1], 0]]); w.mosaic([[10.4, 22, 0], [22, 30, 1], [30, 36, 2]]);
+  rot(h.head, 0, -390, [[0, 0], [24, 0], [26, 8], [30, 8], [31, 0]]);
+  rot(w.head, 0, -390, [[0, 0], [28, 0], [32, 18], [37, 18]]); h.flush(); w.flush();
+  const flash = el('rect', { width: 1280, height: 720, fill: '#fff' }, g); E.anim(flash, [[0, { opacity: 0 }], [10.0, { opacity: 0 }], [10.1, { opacity: .85 }], [10.7, { opacity: 0 }], [35.4, { opacity: 0 }], [36.8, { opacity: 1 }]]);
+  const dark = el('rect', { width: 1280, height: 720, fill: '#000' }, g); E.anim(dark, [[0, { opacity: 0 }], [20.6, { opacity: 0 }], [20.7, { opacity: .8 }], [21.0, { opacity: 0 }], [24.2, { opacity: 0 }], [24.3, { opacity: .6 }], [24.5, { opacity: 0 }], [28.2, { opacity: 0 }], [28.3, { opacity: .85 }], [28.6, { opacity: 0 }]]);
+});
+/* ---------- SCENE 2: apartment ---------- */
+E.scene(SC.ap[0], SC.ap[1], g => {
+  raw(g, `<rect width="1280" height="720" fill="url(#wallA)"/><rect x="760" y="120" width="320" height="300" fill="#0d1a2e" stroke="#2a3a55" stroke-width="8"/><path d="M920 120 V420 M760 270 H1080" stroke="#2a3a55" stroke-width="6"/><rect x="760" y="120" width="320" height="300" fill="#4a6aa8" opacity=".12"/><rect x="0" y="640" width="1280" height="80" fill="#0a0d14"/><rect x="60" y="360" width="260" height="280" fill="#1a1e27" stroke="#2c3240" stroke-width="4"/><rect x="60" y="360" width="260" height="14" fill="#2c3240"/><rect x="80" y="390" width="220" height="230" fill="#12151c"/><rect x="40" y="240" width="300" height="130" rx="6" fill="#050608" stroke="#222836" stroke-width="5"/><rect x="480" y="150" width="190" height="490" fill="#030406" stroke="#1a1e27" stroke-width="8"/>`);
+  const cone = el('polygon', { points: '760,120 1080,120 1160,720 640,720', fill: '#4a6aa8', opacity: .08 }, g);
+  const door = E.G(g); raw(door, `<rect x="500" y="170" width="150" height="470" fill="#000"/>`); E.vis(door, [[SC.ap[0], SC.ap[1]]]);
+  const sq = el('rect', { x: 560, y: 560, width: 16, height: 16, fill: '#8d8d8d' }, g); E.anim(sq, [[0, { opacity: 0 }], [61.5, { opacity: 0 }], [62.2, { opacity: .9 }], [63.0, { opacity: .9 }], [63.1, { opacity: 0 }], [67.5, { opacity: 0 }], [67.6, { opacity: .9 }], [69.0, { opacity: .9 }], [69.1, { opacity: 0 }]]);
+  const glass = E.G(g); raw(glass, `<path d="M-14 -40 L14 -40 L10 0 L-10 0Z" fill="#9fc4ff" fill-opacity=".5" stroke="#cfe0ff" stroke-width="2"/>`); trk(glass, [[0, 250, 372, 0, 1.4]]);
+  const h = Person(g, { coat: '#28303a' }); h.mosaic([[SC.ap[0], SC.ap[1], 0]]);
+  trk(h.root, [[SC.ap[0], 420, 690, 0, 1.15], [48, 420, 690], [56, 470, 690], [60, 440, 690, 0, 1.15], [70, 440, 690]]);
+  rot(h.armR, 58, -345, [[0, 4], [41, 4], [43, 140], [45, 150], [47, 4]]);
+  rot(h.head, 0, -390, [[0, 0], [43, 0], [45, -10], [47, 0], [58, 0], [62, 28], [70, 28]]);
+  h.flush();
+});
+/* ---------- SCENE 3: through the peephole ---------- */
+E.scene(SC.ph[0], SC.ph[1], g => {
+  const view = E.G(g); raw(view, `<rect width="1280" height="720" fill="url(#hall)"/><rect x="0" y="560" width="1280" height="160" fill="#090d0b"/><path d="M0 560 H1280" stroke="#2a3a32" stroke-width="3"/><rect x="560" y="110" width="160" height="420" fill="#0a0f0c" stroke="#26352d" stroke-width="4"/><rect x="40" y="130" width="160" height="400" fill="#0c120f" stroke="#26352d" stroke-width="4"/><rect x="1080" y="130" width="160" height="400" fill="#0c120f" stroke="#26352d" stroke-width="4"/>`);
+  const lampH = el('ellipse', { cx: 640, cy: 40, rx: 360, ry: 120, fill: '#a8ffc0', opacity: .08 }, view); E.flicker(lampH, 1, 9);
+  const crowd = E.G(view); const xs = [380, 510, 640, 770, 900];
+  const people = xs.map((x, i) => { const p = Person(crowd, { coat: ['#2e3640', '#352a34', '#2a3a34', '#3a342a', '#2a2e3a'][i], pants: '#101218' }); return { p, x, i }; });
+  const dist = [[SC.ph[0], .36], [82, .5], [92, .72], [100, 1.0], [104.2, 1.7]];
+  people.forEach(({ p, x, i }) => { const pts = dist.map(([t, s]) => [t, 640 + (x - 640) * (s / .36) * (s > .6 ? .62 : .8), 600 + (s - .36) * 260 + (i % 2) * -8, (i - 2) * 1.2 * (s > .7 ? 1 : 0), s]); pts.unshift([0, 640, 600, 0, .36]); trk(p.root, pts);
+    p.mosaic([[SC.ph[0], 82, 0], [82, 92, 1], [92, 100, 1], [100, SC.ph[1], 2]]); rot(p.head, 0, -390, [[0, 0], [SC.ph[0], 0], [SC.ph[0] + 2, 12 * (i % 2 ? 1 : -1)], [88, 12 * (i % 2 ? 1 : -1)], [88.3, -9 * (i % 2 ? 1 : -1)], [SC.ph[1], -9 * (i % 2 ? 1 : -1)]]); p.flush(); });
+  const knob = el('circle', { r: 16, fill: '#c9b26a', stroke: '#050608', 'stroke-width': 4 }, g); trk(knob, [[0, 1180, 400, 0, 1]]); E.anim(knob, [[0, { opacity: 0 }]]);
+  // peephole mask (fisheye)
+  const mask = el('path', { d: 'M0 0 H1280 V720 H0Z M640 360 m-330 0 a330 330 0 1 0 660 0 a330 330 0 1 0 -660 0Z', fill: '#000', 'fill-rule': 'evenodd' }, g);
+  el('circle', { cx: 640, cy: 360, r: 330, fill: 'none', stroke: '#2a2a2a', 'stroke-width': 14 }, g);
+  const vg = el('rect', { width: 1280, height: 720, fill: 'url(#vign)' }, g);
+  const zoom = [[SC.ph[0], 1.0, 0], [SC.ph[1], 1.12, 0]]; E.anim(view, zoom.map(([t, s]) => [t, { transform: `translate(${640 - 640 * s}px,${360 - 360 * s}px) scale(${s})` }]));
+});
+/* ---------- SCENE 4: phone ---------- */
+E.scene(SC.pn[0], SC.pn[1], g => {
+  raw(g, `<rect width="1280" height="720" fill="#07090e"/>`);
+  const room = E.G(g); raw(room, `<rect x="0" y="560" width="1280" height="160" fill="#05060a"/>`);
+  const crowd = E.G(g); const xs = [380, 500, 640, 780, 900];
+  xs.forEach((x, i) => { const p = Person(crowd, { coat: ['#2e3640', '#352a34', '#2a3a34', '#3a342a', '#2a2e3a'][i] }); trk(p.root, [[0, x, 690, 0, .7]]); p.mosaic([[SC.pn[0], SC.pn[1], 1]]); p.flush(); });
+  const phone = E.G(g); raw(phone, `<rect x="-190" y="-340" width="380" height="680" rx="44" fill="#0a0b0f" stroke="#2c303a" stroke-width="10"/><rect x="-170" y="-320" width="340" height="640" rx="30" fill="#10131a"/>`);
+  const scr = E.G(phone);
+  [-100, 0, 100].forEach((x, i) => { raw(scr, `<g transform="translate(${x} 60)"><rect x="-34" y="-150" width="68" height="160" rx="14" fill="#2a2f3a"/><circle cx="0" cy="-190" r="40" fill="#f2c9a0" stroke="#050608" stroke-width="3"/><path d="M-26 -178 Q0 -140 26 -178" fill="#fff" stroke="#050608" stroke-width="3"/><circle cx="-14" cy="-202" r="5" fill="#050608"/><circle cx="14" cy="-202" r="5" fill="#050608"/></g>`); });
+  const lbl = txt(phone, 0, 270, 'ПРЯМОЙ ЭФИР', 22, '#ff4d4d', 'middle', 900);
+  trk(phone, [[SC.pn[0], 640, 380, 0, 1.0], [114, 640, 380, 0, 1.0], [116.4, 640, 900, 0, 1.0], [126, 640, 900]]);
+  const note = E.G(g); raw(note, `<rect x="-300" y="-46" width="600" height="92" rx="22" fill="#f2f2f5" stroke="#050608" stroke-width="4"/><rect x="-278" y="-24" width="48" height="48" rx="12" fill="#d62828"/><path d="M-266 -12 L-242 12 M-242 -12 L-266 12" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`); txt(note, 20, 12, 'Контент удалён', 40, '#111', 'middle', 800);
+  trk(note, [[0, 640, -120, 0, 1], [119.6, 640, -120], [120.2, 640, 120], [125, 640, 120]]);
+});
+/* ---------- SCENE 5: mirror ---------- */
+E.scene(SC.mr[0], SC.mr[1], g => {
+  raw(g, `<rect width="1280" height="720" fill="#0d1218"/><rect x="250" y="40" width="780" height="640" rx="30" fill="#1a2430" stroke="#6a7686" stroke-width="16"/><rect x="266" y="56" width="748" height="608" rx="18" fill="#101820"/><rect x="0" y="650" width="1280" height="70" fill="#07090d"/>`);
+  const refl = Person(g, { coat: '#28303a' }); refl.mosaic([[SC.mr[0], 138, 0], [138, 144, 1], [144, SC.mr[1], 2]]);
+  trk(refl.root, [[SC.mr[0], 640, 640, 0, 1.12]]);
+  rot(refl.armR, 58, -345, [[0, 4], [SC.mr[0] + 12, 4], [SC.mr[0] + 14, 140], [SC.mr[0] + 17, 150], [SC.mr[0] + 19, 4]]);
+  rot(refl.head, 0, -390, [[0, 0], [143, 0], [145, -22], [152, -22]]);
+  const door = E.G(g); raw(door, `<rect x="640" y="150" width="120" height="500" fill="#e8f2ff"/>`); E.anim(door, [[0, { opacity: 0 }], [144.5, { opacity: 0 }], [145.5, { opacity: .95 }], [SC.mr[1], { opacity: .95 }]]);
+  refl.flush();
+  const me = Person(E.layers.top || g, { coat: '#10131a', pants: '#07080b' }); // the real hero, seen from behind
+  trk(me.root, [[0, 250, 740, 0, 1.45, 1, 0], [SC.mr[0] - .01, 250, 740, 0, 1.45, 1, 0], [SC.mr[0], 250, 740, 0, 1.45, 1, 1], [SC.mr[1], 250, 740, 0, 1.45, 1, 1]]);
+  me.mosaic([[SC.mr[0], SC.mr[1], 1]]); me.flush();
+  E.vis(me.root, [[SC.mr[0], SC.mr[1]]]);
+  rot(me.armR, 58, -345, [[0, 4], [SC.mr[0] + 10, 4], [SC.mr[0] + 12, 140], [SC.mr[0] + 15, 150], [SC.mr[0] + 17, 4]]);
+});
+/* ---------- SCENE 6: the second ---------- */
+E.scene(SC.fn[0], SC.fn[1], g => {
+  raw(g, `<rect width="1280" height="720" fill="#000"/>`);
+  const face = E.G(g); raw(face, `<ellipse cx="640" cy="380" rx="230" ry="290" fill="#b9b0a6" stroke="#000" stroke-width="10"/><ellipse cx="560" cy="330" rx="46" ry="54" fill="#f2f2f2" stroke="#000" stroke-width="8"/><ellipse cx="720" cy="330" rx="46" ry="54" fill="#fff" stroke="#000" stroke-width="8"/><circle cx="560" cy="334" r="5" fill="#000"/><circle cx="720" cy="334" r="5" fill="#000"/><ellipse cx="640" cy="530" rx="70" ry="104" fill="#050000" stroke="#000" stroke-width="8"/><path d="M510 260 Q560 235 600 262 M680 262 Q720 235 770 260" stroke="#000" stroke-width="12" fill="none" stroke-linecap="round"/>`);
+  E.anim(face, [[0, { opacity: 0 }], [154.0, { opacity: 0 }], [154.01, { opacity: 1 }], [154.16, { opacity: 1 }], [154.17, { opacity: 0 }]]);
+});
+/* ---------- camera, grain, vignette, cards ---------- */
+const cam = FX.camera([E.layers.scenes]);
+{ const k = [[0, 640, 360, 1], [SC.el[0], 640, 400, 1], [SC.el[1] - 3, 600, 380, 1.18], [SC.ap[0], 640, 380, 1], [SC.ap[1] - 6, 560, 440, 1.22], [SC.ph[0], 640, 360, 1], [SC.ph[1], 640, 360, 1], [SC.pn[0], 640, 360, 1], [SC.pn[1], 640, 380, 1.1], [SC.mr[0], 640, 340, 1], [SC.mr[1] - 6, 640, 360, 1.2], [SC.fn[0], 640, 360, 1]];
+  const o = []; k.forEach(([t, cx, cy, z], i) => { const nt = i + 1 < k.length ? k[i + 1][0] - .001 : END; const cl = (zz) => [Math.min(1280 - 640 / zz, Math.max(640 / zz, cx)), Math.min(720 - 360 / zz, Math.max(360 / zz, cy)), zz]; o.push([t, ...cl(z)]); o.push([Math.max(t + .001, nt), ...cl(i + 1 < k.length ? k[i + 1][3] : z)]); }); cam.track(o); }
+const gr = [1, 2, 3].map(i => { const r = el('rect', { width: 1280, height: 720, filter: `url(#gr${i})`, opacity: .09 }, E.layers.fx); r.style.mixBlendMode = 'overlay'; return r; });
+{ for (let i = 0; i < 3; i++) { const w = []; for (let t = 0; t < END; t += .18) if (Math.round(t / .18) % 3 === i) w.push([t, t + .18]); E.vis(gr[i], w); } }
+E.vignette([[0, .45], [END, .6]]);
+E.card(0, 5.5, [{ text: 'КВАДРАТЫ', size: 150, y: 350, color: '#d9d9de' }, { text: 'не смотри слишком долго', size: 40, y: 430, color: '#7a7f8c', weight: 400 }], '#000');
+E.card(156.4, END + 4, [{ text: 'сто один', size: 60, y: 380, color: '#555a66', weight: 400 }], '#000');
+window.TOTAL = E.TOTAL;
+window.seek = t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; });
+</script>
+</body>
+</html>
