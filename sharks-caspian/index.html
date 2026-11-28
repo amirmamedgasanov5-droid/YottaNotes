@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>20 акул в Каспии</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000}
+  body{display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;overflow:hidden;background:#000}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:"DejaVu Sans","Trebuchet MS","Segoe UI",system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="stage"><svg id="svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"></svg></div>
+<script src="../shared/engine.js"></script>
+<script src="../shared/fx.js"></script>
+<script src="lines.js"></script>
+<script>
+E.TOTAL = 98; E.W = 1280; E.H = 720;
+const L = {}; LINES.forEach(l => L[l.key] = l);
+const T0 = k => L[k].t, T1 = k => L[k].end, END = 98;
+const { el, G, raw } = E; const OUT = '#12202e';
+let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+function trk(node, pts) { let x = 0, y = 0, r = 0, s = 1, f = 1; E.anim(node, pts.sort((a, b) => a[0] - b[0]).map(([t, px, py, pr, ps, pf]) => { if (px !== undefined) x = px; if (py !== undefined) y = py; if (pr !== undefined) r = pr; if (ps !== undefined) s = ps; if (pf !== undefined) f = pf; return [t, { transform: `translate(${x}px,${y}px) rotate(${r}deg) scale(${s * f},${s})` }]; })); }
+const txt = (p, x, y, s, size = 40, col = '#fff', anchor = 'middle', w = 800) => { const t = el('text', { x, y, 'font-size': size, 'font-weight': w, fill: col, 'text-anchor': anchor, stroke: OUT, 'stroke-width': size > 30 ? 5 : 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, p); t.textContent = s; return t; };
+
+/* ---------------- defs ---------------- */
+const D = E.defs;
+const grad = (id, stops, x2 = 0, y2 = 1) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2, y2 }, D); stops.forEach(([o, c, a = 1]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g)); };
+grad('sky', [[0, '#7fc8ff'], [1, '#d8f1ff']]); grad('water', [[0, '#1d86b8'], [.35, '#0d5d8e'], [1, '#03213a']]); grad('sand', [[0, '#e1c78a'], [1, '#a98a52']]);
+grad('shk', [[0, '#8da2b8'], [.55, '#62788f'], [1, '#41566b']]); grad('belly', [[0, '#f4f8fb'], [1, '#c5d2de']]); grad('ray', [[0, '#fff', .35], [1, '#fff', 0]]);
+grad('seal', [[0, '#a7a4a0'], [1, '#6e6b68']]); grad('stur', [[0, '#8a8f78'], [1, '#4d5342']]);
+
+/* ---------------- background ---------------- */
+const SURF = 200;
+const bg = E.G(E.layers.scenes);
+raw(bg, `<rect width="1280" height="${SURF + 4}" fill="url(#sky)"/><circle cx="1090" cy="70" r="44" fill="#fff3a0"/><circle cx="1090" cy="70" r="66" fill="#fff3a0" opacity=".35"/><ellipse cx="260" cy="64" rx="86" ry="22" fill="#fff"/><ellipse cx="320" cy="52" rx="56" ry="20" fill="#fff"/><ellipse cx="760" cy="86" rx="70" ry="16" fill="#fff" opacity=".9"/><rect y="${SURF}" width="1280" height="${720 - SURF}" fill="url(#water)"/>`);
+const rays = E.G(bg); [150, 420, 700, 1000].forEach((x, i) => { const p = el('polygon', { points: `${x},${SURF} ${x + 70},${SURF} ${x + 230},720 ${x - 60},720`, fill: 'url(#ray)' }, rays); const a = []; for (let t = 0; t < END + 3; t += 1.5) a.push([t, { opacity: .35 + .3 * ((Math.sin(t * 1.3 + i * 2) + 1) / 2) }]); E.anim(p, a); });
+const seabedA = E.G(bg), seabedB = E.G(bg);   // A: shallow north, B: deep south
+raw(seabedA, `<path d="M0 640 Q200 600 420 628 T860 622 T1280 636 L1280 720 L0 720Z" fill="url(#sand)" stroke="${OUT}" stroke-width="3"/><g fill="#7c6a45"><circle cx="220" cy="690" r="9"/><circle cx="640" cy="684" r="7"/><circle cx="1010" cy="694" r="10"/></g>`);
+raw(seabedB, `<path d="M0 690 Q300 664 560 684 T1280 676 L1280 720 L0 720Z" fill="url(#sand)" stroke="${OUT}" stroke-width="3"/><path d="M0 470 Q120 520 90 720 L0 720Z" fill="#0b2f4d"/><path d="M1280 430 Q1160 520 1200 720 L1280 720Z" fill="#0b2f4d"/>`);
+const weed = (p, x, y, h) => { const g = E.G(p); raw(g, `<path d="M0 0 Q-16 ${-h * .3} 0 ${-h * .55} Q16 ${-h * .8} 0 ${-h}" fill="none" stroke="#2f9e5b" stroke-width="9" stroke-linecap="round"/><path d="M10 -6 Q-8 ${-h * .4} 12 ${-h * .6}" fill="none" stroke="#49c47b" stroke-width="6" stroke-linecap="round"/>`); g.style.transformOrigin = '0 0'; const a = []; for (let t = 0; t < END + 2; t += 1.2) a.push([t, { transform: `translate(${x}px,${y}px) rotate(${Math.sin(t * 2 + x) * 6}deg)` }]); E.anim(g, a); };
+[[90, 700, 120], [210, 704, 90], [520, 690, 110], [900, 692, 100], [1180, 700, 130]].forEach(([x, y, h]) => weed(seabedA, x, y, h));
+[[150, 712, 130], [700, 700, 150], [1080, 706, 120]].forEach(([x, y, h]) => weed(seabedB, x, y, h));
+E.vis(seabedA, [[0, T0('n6') - .2]]); E.vis(seabedB, [[T0('n6') - .2, END]]);
+// surface waves
+const wave = E.G(bg); { let d = 'M-200 ' + SURF; for (let x = -200; x < 1500; x += 80) d += ` q 20 -16 40 0 t 40 0`; d += ' L1500 200 L-200 200Z'; el('path', { d, fill: '#52b6e4', stroke: '#fff', 'stroke-width': 3, opacity: .9 }, wave); const a = []; for (let t = 0; t <= END; t += 1) a.push([t, { transform: `translate(${(t % 2) * -80}px,0px)` }]); E.anim(wave, a); }
+// ice (north)
+const ice = E.G(bg); raw(ice, `<path d="M-10 ${SURF - 6} H1290 V${SURF + 52} Q1200 ${SURF + 70} 1100 ${SURF + 48} T900 ${SURF + 56} T700 ${SURF + 46} T480 ${SURF + 60} T260 ${SURF + 50} T-10 ${SURF + 56}Z" fill="#eaf8ff" stroke="#9ed3ec" stroke-width="4"/><g stroke="#9ed3ec" stroke-width="3" fill="none"><path d="M120 ${SURF} l30 40 l-14 14"/><path d="M520 ${SURF + 4} l-26 38"/><path d="M960 ${SURF} l24 44 l22 8"/></g>`);
+E.vis(ice, [[T0('n5') + .3, T0('n6') - .2]]);
+// bubbles
+const bub = E.G(bg); for (let i = 0; i < 22; i++) { const c = el('circle', { r: 4 + rnd() * 8, fill: '#fff', opacity: .45, stroke: '#fff', 'stroke-width': 1.5 }, bub); const x0 = 60 + rnd() * 1160, sp = 5 + rnd() * 5, ph = rnd() * sp; const a = []; for (let t = -ph; t < END + sp; t += sp) { a.push([Math.max(0, t), { transform: `translate(${x0}px,${700 - 0}px)`, opacity: 0 }], [Math.max(0, t) + .3, { transform: `translate(${x0}px,690px)`, opacity: .5 }], [Math.max(0, t + sp - .4), { transform: `translate(${x0 + 18}px,${SURF + 30}px)`, opacity: .5 }], [t + sp, { transform: `translate(${x0 + 18}px,${SURF + 20}px)`, opacity: 0 }]); } E.anim(c, a.filter((p, k, arr) => k === 0 || p[0] > arr[k - 1][0])); }
+
+/* ---------------- world group (camera) ---------------- */
+const fg = E.G(E.svg); E.layers.actors.after(fg);
+const cam = FX.camera([E.layers.scenes, fg]); const fxw = E.G(cam.inner); FX.parent = fxw;
+
+/* ---------------- shark ---------------- */
+function Shark(parent) {
+  const root = E.G(parent), wob = E.G(root);
+  const tail = E.G(wob); raw(tail, `<path d="M4 0 L-58 -58 Q-38 -4 -60 54Z" fill="#53687e" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/>`); tail.setAttribute('transform', 'translate(-104 0)');
+  const body = E.G(wob);
+  raw(body, `<path d="M-108 0 C-70 -40 20 -50 106 -6 C118 0 118 5 106 9 C20 42 -70 36 -108 0Z" fill="url(#shk)" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/><path d="M-98 7 C-40 30 40 30 100 8 C40 40 -60 38 -98 7Z" fill="url(#belly)" opacity=".95"/><path d="M-12 -38 L20 -98 L46 -40Z" fill="#566b81" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/><path d="M22 12 L-26 62 L54 22Z" fill="#4c6177" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/><path d="M40 -22 q-6 14 0 28 M50 -22 q-6 14 0 28 M60 -20 q-6 12 0 24" stroke="${OUT}" stroke-width="2.6" fill="none" opacity=".6"/><circle cx="76" cy="-9" r="10" fill="#fff" stroke="${OUT}" stroke-width="3"/><circle cx="79" cy="-9" r="5" fill="${OUT}"/>`);
+  const smile = E.G(body); raw(smile, `<path d="M106 8 Q80 30 48 14" fill="none" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/><path d="M96 14 l-5 10 l-7 -8 M78 20 l-4 10 l-7 -9" fill="#fff" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/>`);
+  const frown = E.G(body); raw(frown, `<path d="M104 18 Q80 6 48 20" fill="none" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/><path d="M62 -22 L90 -16" stroke="${OUT}" stroke-width="5" stroke-linecap="round"/>`);
+  const open = E.G(body); raw(open, `<path d="M104 6 Q80 40 48 16 Q76 14 104 6Z" fill="#7a1f2b" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/><path d="M96 12 l-4 9 l-6 -8 M76 18 l-3 9 l-6 -8" fill="#fff" stroke="${OUT}" stroke-width="2"/><path d="M62 24 q10 20 24 8 q-6 -6 -24 -8" fill="#e8738a" stroke="${OUT}" stroke-width="2.6"/>`);
+  const sweat = E.G(body); raw(sweat, `<path d="M62 -46 q-12 20 0 24 q12 -4 0 -24Z" fill="#8fd9ff" stroke="${OUT}" stroke-width="3"/>`);
+  const cold = E.G(body); raw(cold, `<path d="M-60 -2 l8 -10 l8 10 l8 -10 l8 10" stroke="#bfefff" stroke-width="4" fill="none"/><circle cx="20" cy="-30" r="3.5" fill="#bfefff"/><circle cx="-30" cy="22" r="3" fill="#bfefff"/>`);
+  [smile, frown, open, sweat, cold].forEach(n => E.vis(n, [[-1, -.5]]));
+  const a = []; for (let t = 0; t < END + 1; t += .4) a.push([t, { transform: `rotate(${(Math.round(t / .4) % 2 ? 1 : -1) * 15}deg)` }]); tail.style.transformOrigin = '0 0'; tail.style.transformBox = 'view-box';
+  const ta = []; for (let t = 0; t < END + 1; t += .4) ta.push([t, { transform: `translate(-104px,0px) rotate(${(Math.round(t / .4) % 2 ? 1 : -1) * 15}deg)` }]); E.anim(tail, ta);
+  const wa = []; for (let t = 0; t < END + 1; t += .8) wa.push([t, { transform: `translateY(${(Math.round(t / .8) % 2 ? 1 : -1) * 3}px) rotate(${(Math.round(t / .8) % 2 ? 1 : -1) * 1.5}deg)` }]); E.anim(wob, wa);
+  return { root, smile, frown, open, sweat, cold, pts: [], mood(list) { const m = { smile: [], frown: [], open: [], sweat: [], cold: [] }; list.forEach(([t0, t1, ...k]) => k.forEach(n => m[n].push([t0, t1]))); Object.keys(m).forEach(n => E.vis(this[n], m[n].length ? m[n] : [[-1, -.5]])); } };
+}
+const SH = []; for (let i = 0; i < 20; i++) SH.push(Shark(fg));
+const hero = SH[0];
+const SP = (s, t, x, y, rot = 0, sc = .42, f = 1) => s.pts.push([t, x, y, rot, sc, f]);
+function swim(s, t0, t1, box, sc = .42, step = 2.4) { let px = s.last ? s.last[0] : box[0] + rnd() * (box[2] - box[0]), py = s.last ? s.last[1] : box[1] + rnd() * (box[3] - box[1]); for (let t = t0; t <= t1 + .01; t += step) { const nx = box[0] + rnd() * (box[2] - box[0]), ny = box[1] + rnd() * (box[3] - box[1]); const f = nx >= px ? 1 : -1; SP(s, t, px, py, 0, sc, f); SP(s, t + step * .15, px, py, (ny - py) / 12, sc, f); px = nx; py = ny; s.last = [px, py, f]; } }
+const ang = (dx, dy) => Math.atan2(dy, dx) * 180 / Math.PI;
+
+/* ---------------- crane + tank ---------------- */
+const crane = E.G(fg);
+raw(crane, `<rect x="140" y="20" width="26" height="190" fill="#c9a227" stroke="${OUT}" stroke-width="4"/><rect x="140" y="20" width="520" height="16" fill="#d9b33a" stroke="${OUT}" stroke-width="4"/><path d="M146 36 L240 120 M240 36 L146 120 M146 120 L240 200" stroke="${OUT}" stroke-width="3"/><rect x="60" y="186" width="200" height="22" rx="4" fill="#6b5a3e" stroke="${OUT}" stroke-width="4"/><line x1="560" y1="36" x2="560" y2="96" stroke="${OUT}" stroke-width="4"/>`);
+const tank = E.G(fg); const tankIn = E.G(tank);
+raw(tankIn, `<path d="M-130 -70 L130 -70 L120 70 L-120 70Z" fill="#7fd0ff" fill-opacity=".45" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/><path d="M-126 -34 L126 -34 L120 66 L-120 66Z" fill="#2c8fd0" fill-opacity=".7"/><text x="0" y="-84" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" stroke="${OUT}" stroke-width="4" paint-order="stroke">20 АКУЛ</text>`);
+const tk0 = T0('n1') + 1.0, tk1 = T0('n2') + .2;
+trk(tank, [[0, -300, 120, 0, .85], [T0('n1') - .6, -300, 120], [tk0, 560, 120], [tk1 - .2, 560, 120, 0], [tk1 + 1.0, 560, 120, 74], [tk1 + 3.0, 560, 120, 74], [tk1 + 4.0, 1500, 60, 74]]);
+E.vis(tank, [[0, tk1 + 4.2]]);
+trk(crane.firstChild ? crane : crane, [[0, 0, 0, 0, 1]]);
+E.vis(crane, [[0, tk1 + 4.0]]);
+const hook = el('line', { x1: 560, y1: 36, x2: 560, y2: 62, stroke: OUT, 'stroke-width': 4 }, fg); E.vis(hook, [[tk0, tk1 + .8]]);
+// sharks start in the tank, then pour out and splash
+SH.forEach((s, i) => {
+  const col = i % 5, row = Math.floor(i / 5), tx = (-90 + col * 45) * .85, ty = -20 + row * 22;
+  SP(s, 0, -300 + tx, 120 + ty, 0, .15, 1); SP(s, T0('n1') - .6, -300 + tx, 120 + ty, 0, .15); SP(s, tk0, 560 + tx, 120 + ty, 0, .15); SP(s, tk1 - .2, 560 + tx, 120 + ty, 0, .15);
+  const td = tk1 + .7 + i * .13; SP(s, td, 560 + tx + 70, 150 + ty, 40, .18, 1);
+  const lx = 140 + (i % 10) * 105 + rnd() * 30, ly = 360 + Math.floor(i / 10) * 120 + rnd() * 70;
+  SP(s, td + .5, 560 + tx + 120 + i * 6, SURF - 18, 90, .3, 1); SP(s, td + 1.1, lx, ly, 0, .42, 1);
+  s.last = [lx, ly, 1];
+  FX.ring(td + .55, 560 + tx + 120 + i * 6, SURF + 4, .45);
+});
+// splash droplets (white)
+SH.forEach((s, i) => { const td = tk1 + .7 + i * .13 + .5, x = 560 + (-90 + (i % 5) * 45) * .85 + 120 + i * 6; for (let k = 0; k < 4; k++) { const c = el('circle', { r: 5, fill: '#fff', stroke: '#9ed3ec', 'stroke-width': 2 }, fxw); E.anim(c, [[0, { opacity: 0, transform: `translate(${x}px,${SURF}px)` }], [td - .001, { opacity: 0, transform: `translate(${x}px,${SURF}px)` }], [td, { opacity: 1, transform: `translate(${x}px,${SURF}px)` }], [td + .25, { opacity: 1, transform: `translate(${x + (k - 1.5) * 22}px,${SURF - 46 - k * 6}px)` }], [td + .5, { opacity: 0, transform: `translate(${x + (k - 1.5) * 34}px,${SURF}px)` }]]); } });
+// counter
+const cnt = E.G(E.layers.fx); { for (let i = 1; i <= 20; i++) { const t = el('text', { x: 1160, y: 668, 'font-size': 86, 'font-weight': 900, fill: '#ffd23f', stroke: OUT, 'stroke-width': 7, 'paint-order': 'stroke', 'text-anchor': 'middle' }, cnt); t.textContent = i; const ti = tk1 + .7 + (i - 1) * .13 + .5; E.vis(t, [[ti, i < 20 ? ti + .13 : ti + 1.4]]); } }
+// $20 gag
+const bill = E.G(E.layers.fx); raw(bill, `<g transform="translate(640 330) rotate(-8)"><rect x="-150" y="-80" width="300" height="160" rx="12" fill="#7fc47f" stroke="${OUT}" stroke-width="6"/><circle cx="0" cy="0" r="46" fill="#a6dca6" stroke="${OUT}" stroke-width="4"/><text x="0" y="16" text-anchor="middle" font-size="52" font-weight="900" fill="#1f5a2a">$20</text><text x="-120" y="-48" font-size="28" font-weight="900" fill="#1f5a2a">20</text><text x="120" y="62" font-size="28" text-anchor="end" font-weight="900" fill="#1f5a2a">20</text><path d="M-170 -110 L170 110 M170 -110 L-170 110" stroke="#e03131" stroke-width="22" stroke-linecap="round"/></g>`);
+E.pop(bill, T0('n1') + 5.0, T0('n1') + 7.6); E.vis(bill, [[T0('n1') + 5.0, T0('n1') + 7.8]]);
+
+/* ---------------- overlay panels ---------------- */
+const panel = (t0, t1, w, h, x, y) => { const g = E.G(E.layers.fx); const r = el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 28, fill: '#0b1f33', 'fill-opacity': .88, stroke: '#9ed3ec', 'stroke-width': 5 }, g); g.setAttribute('transform', `translate(${x} ${y})`); const o = E.G(g); E.anim(g, [[0, { opacity: 0 }], [t0 - .001, { opacity: 0 }], [t0, { opacity: 1 }], [t1 - .2, { opacity: 1 }], [t1, { opacity: 0 }]]); return o; };
+// n3: salt comparison
+{
+  const p = panel(T0('n3') + .6, T1('n3') + .2, 760, 330, 640, 330);
+  txt(p, -190, -110, 'ОКЕАН', 34, '#9ed3ec'); txt(p, 190, -110, 'КАСПИЙ', 34, '#9ed3ec');
+  raw(p, `<g transform="translate(-190 20)"><path d="M-70 -80 L70 -80 L58 90 Q0 100 -58 90Z" fill="#2c8fd0" fill-opacity=".65" stroke="#fff" stroke-width="5"/></g><g transform="translate(190 20)"><path d="M-70 -80 L70 -80 L58 90 Q0 100 -58 90Z" fill="#7fd0ff" fill-opacity=".45" stroke="#fff" stroke-width="5"/></g>`);
+  const salt = (cx, n) => { for (let i = 0; i < n; i++) { const c = el('rect', { x: cx - 40 + (i % 3) * 28, y: 30 + Math.floor(i / 3) * 22, width: 14, height: 14, rx: 3, fill: '#fff', stroke: OUT, 'stroke-width': 2 }, p); } };
+  salt(-190, 9); salt(190, 3);
+  txt(p, -190, 135, '3,5 %', 44, '#ffd23f'); txt(p, 190, 135, '1,2 %', 44, '#ffd23f');
+  txt(p, 0, 30, '≈ ×3', 56, '#fff');
+}
+// n5: north map hint
+{
+  const p = panel(T0('n5') + 2.2, T0('n5') + 6.2, 520, 150, 980, 100);
+  txt(p, 0, -6, 'СЕВЕР КАСПИЯ', 30, '#9ed3ec'); txt(p, 0, 42, 'глубина ~5 м · зимой лёд', 28, '#fff', 'middle', 700);
+}
+{
+  const p = panel(T0('n6') + .4, T0('n6') + 4.2, 520, 150, 980, 100);
+  txt(p, 0, -6, 'ЮГ КАСПИЯ', 30, '#ffb35a'); txt(p, 0, 42, 'глубина до ~1000 м', 28, '#fff', 'middle', 700);
+}
+// n11: population bars
+{
+  const p = panel(T0('n11') + 1.6, T1('n11') + .5, 760, 360, 640, 360);
+  txt(p, 0, -130, 'ЧТОБЫ ПОПУЛЯЦИЯ ВЫЖИЛА', 34, '#9ed3ec');
+  raw(p, `<rect x="-300" y="-60" width="600" height="46" rx="10" fill="#1d3a57" stroke="#fff" stroke-width="3"/><rect x="-300" y="-60" width="600" height="46" rx="10" fill="#37b24d" opacity=".9"/><rect x="-300" y="40" width="600" height="46" rx="10" fill="#1d3a57" stroke="#fff" stroke-width="3"/><rect x="-300" y="40" width="18" height="46" rx="6" fill="#e03131"/>`);
+  txt(p, -300, -70, 'нужны сотни и тысячи', 28, '#fff', 'start', 700); txt(p, -300, 30, 'у нас: 20', 28, '#fff', 'start', 700);
+}
+// n12: real problems
+{
+  const items = [['🛢', 'загрязнение', -240], ['🎣', 'браконьерство', 0], ['📉', 'вода уходит', 240]];
+  items.forEach(([ic, tx, x], i) => { const p = panel(T0('n12') + 2.4 + i * 2.3, T1('n12') + .4, 290, 250, 640 + x * 1.2, 420); const t = el('text', { x: 0, y: 12, 'font-size': 96, 'text-anchor': 'middle' }, p); t.textContent = ic; txt(p, 0, 92, tx, 26, '#fff', 'middle', 800); });
+  txt(E.G(E.layers.fx), 640, 200, 'НАСТОЯЩИЕ ПРОБЛЕМЫ', 54, '#ffd23f').style.opacity = 0;
+}
+
+/* ---------------- sea life ---------------- */
+// kilka school
+const kil = E.G(fg); const fishes = [];
+for (let i = 0; i < 34; i++) { const f = E.G(kil); raw(f, `<path d="M-14 0 Q0 -8 14 0 Q0 8 -14 0Z" fill="#cfe3ef" stroke="${OUT}" stroke-width="2"/><path d="M-14 0 l-8 -6 v12Z" fill="#a9c6d8" stroke="${OUT}" stroke-width="2"/><circle cx="8" cy="-1" r="1.6" fill="${OUT}"/>`); const a = []; const k0 = T0('n7') - .2, k1 = T1('n7') + .3; for (let t = k0, j = 0; t <= k1; t += .35, j++) { const th = t * 2.2 + i * .45; a.push([t, { transform: `translate(${700 + Math.cos(th) * (150 + (i % 5) * 18)}px,${430 + Math.sin(th * 1.1) * (80 + (i % 4) * 10)}px) rotate(${(th * 57.3 + 90) % 360}deg)` }]); } E.anim(f, a); fishes.push(f); }
+E.vis(kil, [[T0('n7') - .2, T1('n7') + .3]]);
+// sturgeon
+function Sturgeon(parent) { const g = E.G(parent); raw(g, `<path d="M-170 0 Q-120 -34 -20 -30 Q90 -30 150 -6 L184 4 L150 12 Q90 34 -20 32 Q-120 36 -170 0Z" fill="url(#stur)" stroke="${OUT}" stroke-width="4"/><g fill="#d8dcc6" stroke="${OUT}" stroke-width="2.4"><path d="M-130 -14 l12 -8 l12 10Z"/><path d="M-90 -22 l14 -10 l14 12Z"/><path d="M-40 -26 l14 -12 l14 12Z"/><path d="M10 -27 l14 -12 l14 12Z"/></g><path d="M-170 0 L-214 -38 Q-196 0 -214 38Z" fill="#5d634f" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/><path d="M150 8 q20 12 34 8 M150 14 q14 14 28 12" stroke="#d8dcc6" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="112" cy="-8" r="9" fill="#fff" stroke="${OUT}" stroke-width="3"/><circle cx="115" cy="-6" r="4.5" fill="${OUT}"/><path d="M96 -24 L128 -12" stroke="${OUT}" stroke-width="5" stroke-linecap="round"/><circle cx="112" cy="-8" r="15" fill="none" stroke="#c9a227" stroke-width="3"/>`); return g; }
+const st1 = Sturgeon(fg), st2 = Sturgeon(fg);
+{ const k0 = T0('n8') - .3, k1 = T1('n8') + .4; trk(st1, [[0, -400, 330, 0, .5], [k0, -300, 340, 0, .5, 1], [k1, 1500, 300, 0, .5, 1]]); trk(st2, [[0, -400, 560, 0, .38], [k0 + .6, -420, 560, 0, .38, 1], [k1, 1600, 520, 0, .38, 1]]); E.vis(st1, [[k0 - .1, k1]]); E.vis(st2, [[k0 + .5, k1]]); }
+// dinosaur thought
+const dino = E.G(E.layers.fx); raw(dino, `<g transform="translate(980 250)"><ellipse cx="0" cy="0" rx="150" ry="100" fill="#fff" stroke="${OUT}" stroke-width="5"/><circle cx="-110" cy="110" r="14" fill="#fff" stroke="${OUT}" stroke-width="4"/><circle cx="-140" cy="150" r="8" fill="#fff" stroke="${OUT}" stroke-width="4"/><path d="M-80 40 Q-90 -20 -40 -40 Q-10 -50 0 -80 Q20 -90 30 -70 Q40 -40 20 -20 Q60 -10 90 30 Q60 30 40 20 Q30 50 10 60 L10 20 Q-30 40 -40 60Z" fill="#6fcf4f" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/><circle cx="14" cy="-60" r="4" fill="${OUT}"/></g>`);
+E.pop(dino, T0('n8') + 3.0, T1('n8')); E.vis(dino, [[T0('n8') + 3.0, T1('n8') - .2]]);
+// seal
+const seal = E.G(fg); raw(seal, `<ellipse cx="0" cy="0" rx="120" ry="52" fill="url(#seal)" stroke="${OUT}" stroke-width="5"/><g fill="#55524f" opacity=".6"><circle cx="-40" cy="-12" r="9"/><circle cx="-10" cy="12" r="8"/><circle cx="30" cy="-14" r="7"/><circle cx="-76" cy="10" r="7"/></g><path d="M-112 8 L-168 -6 Q-160 22 -112 28Z" fill="#6e6b68" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/><g transform="translate(104 -14)"><ellipse cx="0" cy="0" rx="46" ry="38" fill="#b7b3ae" stroke="${OUT}" stroke-width="5"/><ellipse cx="22" cy="8" rx="16" ry="12" fill="#e8e4de" stroke="${OUT}" stroke-width="3"/><circle cx="30" cy="2" r="6" fill="${OUT}"/><circle cx="-6" cy="-8" r="10" fill="#fff" stroke="${OUT}" stroke-width="3"/><circle cx="-14" cy="-8" r="5" fill="${OUT}"/><path d="M24 10 l28 -4 M24 14 l28 6 M22 16 l24 14" stroke="${OUT}" stroke-width="2.4"/></g><path d="M40 28 L60 58 L86 36Z" fill="#6e6b68" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/>`);
+{ const k0 = T0('n9') - .3, k1 = T1('n9') + .2; trk(seal, [[0, 900, SURF + 30, -6, .8], [k0, 900, SURF + 30], [k0 + 1.0, 900, SURF + 24, -6], [k1, 900, SURF + 30, -4]]); E.vis(seal, [[k0, k1]]); }
+const whistle = E.G(E.layers.fx); { const t = el('text', { x: 1040, y: 280, 'font-size': 64, fill: '#fff', stroke: OUT, 'stroke-width': 5, 'paint-order': 'stroke' }, whistle); t.textContent = '♪ ♫'; E.anim(whistle, [[0, { opacity: 0 }], [T0('n9') + .6, { opacity: 0 }], [T0('n9') + 1.0, { opacity: 1 }], [T0('n9') + 3, { opacity: 1 }], [T1('n9'), { opacity: 0 }]]); }
+// fishing boat + fishermen + shark in net
+const boat = E.G(fg); raw(boat, `<path d="M-200 0 L200 0 L160 64 L-150 64Z" fill="#c1443a" stroke="${OUT}" stroke-width="6" stroke-linejoin="round"/><rect x="-200" y="-8" width="400" height="14" rx="6" fill="#f4f4f4" stroke="${OUT}" stroke-width="5"/><rect x="-10" y="-120" width="12" height="120" fill="#8a5a34" stroke="${OUT}" stroke-width="4"/><path d="M2 -118 L110 -40 L2 -40Z" fill="#fff" stroke="${OUT}" stroke-width="4"/><g transform="translate(-100 -8)"><ellipse cx="0" cy="-60" rx="26" ry="40" fill="#e8b32a" stroke="${OUT}" stroke-width="4"/><circle cx="0" cy="-118" r="28" fill="#f1c7a2" stroke="${OUT}" stroke-width="4"/><path d="M-30 -126 Q0 -160 30 -126Z" fill="#f2d33a" stroke="${OUT}" stroke-width="4"/><circle cx="-10" cy="-118" r="5" fill="${OUT}"/><circle cx="10" cy="-118" r="5" fill="${OUT}"/><ellipse cx="0" cy="-100" rx="9" ry="12" fill="#6a1f1f" stroke="${OUT}" stroke-width="3"/></g><g transform="translate(60 -8)"><ellipse cx="0" cy="-60" rx="26" ry="40" fill="#3a7bd5" stroke="${OUT}" stroke-width="4"/><circle cx="0" cy="-118" r="28" fill="#d8a073" stroke="${OUT}" stroke-width="4"/><path d="M-28 -128 Q0 -156 28 -128 L28 -120 L-28 -120Z" fill="#33333a" stroke="${OUT}" stroke-width="4"/><circle cx="-10" cy="-116" r="5" fill="${OUT}"/><circle cx="10" cy="-116" r="5" fill="${OUT}"/><ellipse cx="0" cy="-98" rx="9" ry="12" fill="#6a1f1f" stroke="${OUT}" stroke-width="3"/></g>`);
+const net = E.G(fg); raw(net, `<path d="M-60 0 Q0 150 60 0Z" fill="#c9b27a" fill-opacity=".35" stroke="#8a7a50" stroke-width="3"/><path d="M-40 0 Q0 80 40 0 M-20 0 Q0 40 20 0 M-52 20 H52 M-40 50 H40" stroke="#8a7a50" stroke-width="3" fill="none"/>`);
+const bt0 = T0('n10') - .6, bt1 = T1('n10') + .4;
+trk(boat, [[0, -400, SURF + 8, 0, .9], [bt0, -400, SURF + 8], [bt0 + 1.2, 300, SURF + 8], [bt1, 300, SURF + 8]]); E.vis(boat, [[bt0, bt1]]);
+trk(net, [[0, 560, SURF + 100, 0, 1], [bt0 + 1.2, 460, SURF + 110], [bt0 + 2.0, 440, SURF + 30], [bt1, 440, SURF + 30]]); E.vis(net, [[bt0 + 1.0, bt1]]);
+const quote = E.G(E.layers.fx); { const g = E.G(quote); g.setAttribute('transform', 'translate(900 280)'); raw(g, `<path d="M-200 -70 H200 Q230 -70 230 -40 V40 Q230 70 200 70 H-60 L-110 120 L-100 70 H-200 Q-230 70 -230 40 V-40 Q-230 -70 -200 -70Z" fill="#fff" stroke="${OUT}" stroke-width="6"/>`); txt(g, 0, -8, '«Мы просили осётра,', 32, '#12202e', 'middle', 800).setAttribute('stroke-width', 0); txt(g, 0, 36, 'а получили акулу!»', 32, '#12202e', 'middle', 800).setAttribute('stroke-width', 0); E.pop(quote, T0('n10') + 2.2, T1('n10')); E.vis(quote, [[T0('n10') + 2.2, T1('n10') - .1]]); }
+// aquarium (end)
+const aq = E.G(fg); raw(aq, `<rect x="-330" y="-190" width="660" height="380" rx="24" fill="#4db8ee" fill-opacity=".45" stroke="#fff" stroke-width="10"/><rect x="-330" y="130" width="660" height="60" rx="14" fill="#e1c78a" stroke="${OUT}" stroke-width="5"/><path d="M-330 -190 H330" stroke="${OUT}" stroke-width="6"/><circle cx="-250" cy="100" r="16" fill="#e8738a" stroke="${OUT}" stroke-width="4"/><path d="M200 130 q-20 -80 10 -130 q10 60 30 130Z" fill="#2f9e5b" stroke="${OUT}" stroke-width="4"/>`);
+trk(aq, [[0, 640, 420, 0, .9]]); E.vis(aq, [[T0('n13') - .2, END]]);
+
+/* ---------------- shark choreography ---------------- */
+{
+  const n2 = T0('n2'), arr = tk1 + .7 + 19 * .13 + 1.2;
+  // happy swimming after the splash
+  SH.forEach((s, i) => { if (i === 0) return; swim(s, arr, T0('n3') + 2, [80, 230, 1200, 660], .42); });
+  // hero: big happy swimmer then grimace
+  const hs = arr + .2; hero.last = [hero.pts.length ? hero.pts[hero.pts.length - 1][1] : 500, 400, 1];
+  SP(hero, hs, 420, 420, 0, .8, 1); SP(hero, T0('n3') + 1.5, 480, 430, 0, .8, 1);
+  SP(hero, T0('n4') - .2, 600, 400, 0, 1.4, 1); SP(hero, T0('n4') + 2.2, 640, 410, -4, 1.45, 1); SP(hero, T1('n4'), 680, 400, 0, 1.45, 1);
+  // n4: everybody grimaces; shark 7 hops out with the sign
+  swim(SH[7], T0('n3') + 2, T0('n4') + .6, [900, 280, 1200, 400], .42, 1.5); SP(SH[7], T0('n4') + 1.6, 1090, SURF + 40, -50, .42, 1); SP(SH[7], T0('n4') + 2.2, 1130, SURF - 70, -30, .42, 1); SP(SH[7], T0('n4') + 3.2, 1150, SURF + 120, 20, .42, 1);
+  // n5: north: sharks swim up to the ice, bump
+  const n5 = T0('n5');
+  SH.forEach((s, i) => { if (i === 0 || i === 7) return; if (i < 6) { const x = 150 + i * 180; SP(s, n5 + .6, s.last ? s.last[0] : 400, s.last ? s.last[1] : 400, 0, .42, 1); SP(s, n5 + 3.0, x, SURF + 150, -90, .42, 1); SP(s, n5 + 3.6, x, SURF + 96, -90, .42, 1); SP(s, n5 + 3.9, x, SURF + 136, -90, .42, 1); SP(s, n5 + 4.8, x + 20, SURF + 150, 0, .42, 1); s.last = [x + 20, SURF + 150, 1]; } });
+  SP(hero, n5 + .4, 700, 400, 0, 1.45, 1); SP(hero, n5 + 3.2, 640, 330, -90, 1.0, 1); SP(hero, n5 + 3.8, 640, SURF + 190, -90, 1.0, 1); SP(hero, n5 + 4.1, 640, SURF + 235, -90, 1.0, 1); SP(hero, n5 + 5.2, 640, 330, 0, .9, 1);
+  const n6 = T0('n6'); SH.forEach((s, i) => { if (i === 0) return; swim(s, n5 + 5.2, T1('n12') + 4, [100, 300, 1180, 640], .42, 3.0); });
+  // n6: south; bull shark relaxes
+  SP(hero, n6 + .6, 500, 450, 0, 1.0, 1); SP(hero, n6 + 3.5, 700, 420, 0, 1.0, 1);
+  // n7: kilka + hero
+  const n7 = T0('n7'); SP(hero, n7 - .2, 700, 420, 0, 1.0, 1); SP(hero, n7 + 1.8, 560, 430, 0, 1.4, 1); SP(hero, n7 + 3.2, 580, 430, 0, 1.4, 1); SP(hero, T1('n7'), 640, 410, 0, 1.4, 1);
+  // n8..: calm
+  SP(hero, T0('n8'), 460, 520, 0, .7, 1); SP(hero, T1('n8'), 520, 520, 0, .7, 1);
+  SP(hero, T0('n9'), 580, 390, 0, .5, 1); SP(hero, T1('n9'), 760, 330, 0, .5, 1);
+  SP(hero, T0('n10'), 700, 540, 0, .5, 1); SP(hero, T0('n10') + 2.0, 720, 540, 0, .5, 1);
+  // n10: one shark in the net
+  SP(SH[3], T0('n10') + 1.4, 540, 400, 0, .42, 1); SP(SH[3], T0('n10') + 2.0, 440, SURF + 90, 0, .3, 1); SP(SH[3], bt1, 440, SURF + 40, 0, .3, 1);
+  // n11: sit on the bottom
+  const n11 = T0('n11'); SH.forEach((s, i) => { SP(s, n11, 80 + (i % 10) * 118, 560 + Math.floor(i / 10) * 70, 0, .42, i % 2 ? 1 : -1); SP(s, T1('n12') + 2, 80 + (i % 10) * 118, 560 + Math.floor(i / 10) * 70, 0, .42, i % 2 ? 1 : -1); });
+  // n13: back into the aquarium
+  const n13 = T0('n13'); SH.forEach((s, i) => { const x = 380 + (i % 5) * 130, y = 330 + Math.floor(i / 5) * 56; SP(s, n13 - .1, 80 + (i % 10) * 118, 560 + Math.floor(i / 10) * 70, 0, .42, 1); SP(s, n13 + 1.4, x, y, 0, .26, i % 2 ? 1 : -1); SP(s, END, x + 20, y, 0, .26, i % 2 ? 1 : -1); });
+  SH.forEach(s => { s.pts.sort((a, b) => a[0] - b[0]); const o = []; s.pts.forEach(p => { if (!o.length || p[0] > o[o.length - 1][0]) o.push(p); }); trk(s.root, o); });
+  // faces
+  SH.forEach((s, i) => { if (i === 0) return; s.mood([[0, T0('n3') + 1, 'smile'], [T0('n4') + .4, T0('n6') + 3, 'frown'], [T0('n5') + 3.5, T0('n5') + 5, 'cold'], [T0('n6') + 3, T0('n11'), 'smile'], [T0('n11') + 1, T1('n12'), 'frown', 'sweat'], [T0('n13') + 1, END, 'smile']].filter(x => x[0] < x[1])); });
+  hero.mood([[0, T0('n3') + 1.2, 'smile'], [T0('n3') + 1.2, T0('n4') + 1.0, 'frown', 'sweat'], [T0('n4') + 1.0, T0('n4') + 3.6, 'open', 'sweat'], [T0('n5') + 3.2, T0('n5') + 5.4, 'frown', 'cold'], [T0('n6') + .4, T0('n7'), 'smile'], [T0('n7') + 1.9, T0('n7') + 3.4, 'open'], [T0('n7') + 3.4, T0('n8'), 'frown'], [T0('n8'), T0('n9'), 'frown', 'sweat'], [T0('n9'), T0('n10'), 'smile'], [T0('n10'), T0('n12'), 'frown', 'sweat'], [T0('n13'), END, 'smile']]);
+  // props with the sharks
+  const sign = E.G(fg); raw(sign, `<rect x="-6" y="0" width="12" height="90" fill="#8a5a34" stroke="${OUT}" stroke-width="4"/><rect x="-120" y="-60" width="240" height="70" rx="10" fill="#fff" stroke="${OUT}" stroke-width="5"/>`); txt(sign, 0, -12, 'ДОМОЙ!', 44, '#e03131').setAttribute('stroke-width', 0);
+  trk(sign, [[0, 1100, SURF - 50, 0, .9], [T0('n4') + 1.9, 1100, SURF - 40], [T0('n4') + 2.3, 1130, SURF - 130], [T0('n4') + 3.2, 1130, SURF - 130]]); E.vis(sign, [[T0('n4') + 1.9, T0('n4') + 3.3]]);
+  const steak = E.G(E.layers.fx); raw(steak, `<g transform="translate(850 330)"><ellipse cx="0" cy="0" rx="130" ry="95" fill="#fff" stroke="${OUT}" stroke-width="5"/><circle cx="-110" cy="100" r="13" fill="#fff" stroke="${OUT}" stroke-width="4"/><path d="M-60 -40 Q-70 -70 -20 -66 Q40 -76 70 -40 Q86 10 40 44 Q-20 60 -62 28 Q-82 -10 -60 -40Z" fill="#b04a3a" stroke="${OUT}" stroke-width="5"/><ellipse cx="0" cy="-4" rx="22" ry="16" fill="#f2c4b4" stroke="${OUT}" stroke-width="3"/><path d="M-120 -86 L120 86" stroke="#e03131" stroke-width="12" stroke-linecap="round" opacity="0"/></g>`); E.pop(steak, T0('n7') + 1.0, T1('n7')); E.vis(steak, [[T0('n7') + 1.0, T1('n7') - .2]]);
+}
+/* ---------------- FX + camera + cards ---------------- */
+FX.word(T0('n1') + 3.0, T0('n1') + 4.6, 640, 330, '20!', 130, '#ffd23f', -6);
+FX.impact(T0('n5') + 3.55, 640, SURF + 120, 1.0, 'ТЫК!', '#bfefff'); FX.impact(T0('n10') + 2.1, 440, SURF + 40, .8, 'ОЙ!', '#ffd23f');
+{
+  const W = [640, 360, 1];
+  const shots = [[0, ...W], [T0('n1') - .2, 480, 190, 1.35], [tk1 - .2, 560, 220, 1.5], [tk1 + 2.4, ...W], [T0('n3') - .1, 640, 400, 1.0], [T0('n4') - .1, 640, 400, 1.35], [T0('n4') + 2.0, 1000, 250, 1.4], [T0('n5') - .1, ...W], [T0('n5') + 2.8, 640, 360, 1.5], [T0('n6') - .1, ...W],
+    [T0('n7') + 1.4, 580, 440, 1.6], [T0('n8') - .1, ...W], [T0('n8') + 1.6, 500, 460, 1.5], [T0('n9') - .1, 880, 240, 1.5], [T0('n10') - .1, 400, 220, 1.3], [T0('n10') + 1.9, 440, 200, 1.7], [T0('n11') - .1, ...W], [T0('n12') - .1, ...W], [T0('n13') - .1, 640, 420, 1.1], [END, 640, 420, 1.2]];
+  const out = []; shots.forEach(([t, cx, cy, z], i) => { const nt = i + 1 < shots.length ? shots[i + 1][0] - .001 : END; const cl = (zz) => [Math.min(1280 - 640 / zz, Math.max(640 / zz, cx)), Math.min(720 - 360 / zz, Math.max(360 / zz, cy)), zz]; out.push([t, ...cl(z)]); out.push([Math.max(t + .001, nt), ...cl(z * 1.05)]); }); cam.track(out);
+  cam.shake([[T0('n5') + 3.55, T0('n5') + 3.9, 6, 22], [T0('n10') + 2.1, T0('n10') + 2.4, 5, 22]]);
+}
+E.card(0, T1('x0') + .2, [{ text: '20 АКУЛ', size: 150, y: 330, color: '#ffffff' }, { text: 'в Каспийском море', size: 60, y: 420, color: '#ffd23f', weight: 700 }, { text: 'фантазия · fantaziya', size: 32, y: 480, color: '#94a3b8', weight: 400 }]);
+E.card(T1('n13') + .2, END + 4, [{ text: 'КОНЕЦ · SON', size: 120, y: 340, color: '#ffd23f' }, { text: 'а Каспий — самое большое озеро в мире', size: 38, y: 420, color: '#cbd5e1', weight: 400 }], '#05070a');
+E.vignette([[0, .2], [END, .2]]);
+window.TOTAL = E.TOTAL;
+window.seek = t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; });
+</script>
+</body>
+</html>
