@@ -1,0 +1,142 @@
+[
+ {
+  "key": "x0",
+  "who": "X",
+  "t": 0.8,
+  "end": 3.6,
+  "ru": "Мультик-фантазия. Всё вымышлено, но факты о Каспии настоящие.",
+  "az": "Fantaziya cizgi filmi. Hər şey uydurmadır, amma Xəzər haqqında faktlar həqiqidir.",
+  "scene": "sea",
+  "id": 0
+ },
+ {
+  "key": "n1",
+  "who": "V",
+  "t": 4.05,
+  "end": 10.2,
+  "ru": "Что будет, если выпустить двести акул в Каспийское море? Не двести долларов. Двести акул.",
+  "az": "Xəzər dənizinə iki yüz köpəkbalığı buraxsaq nə olar? İki yüz dollar yox. İki yüz köpəkbalığı.",
+  "scene": "sea",
+  "id": 1
+ },
+ {
+  "key": "n2",
+  "who": "V",
+  "t": 10.65,
+  "end": 16.8,
+  "ru": "Бульк! Двести акул в воде. Это целая армия, и она в восторге: наконец-то море!",
+  "az": "Bulk! İki yüz köpəkbalığı suda. Bu bütöv ordudur və o şaddır: nəhayət dəniz!",
+  "scene": "sea",
+  "id": 2
+ },
+ {
+  "key": "n3",
+  "who": "V",
+  "t": 17.25,
+  "end": 21.68,
+  "ru": "Но Каспий — не океан. Вода тут почти втрое менее солёная.",
+  "az": "Amma Xəzər okean deyil. Burada suyun şorluğu təxminən üç dəfə azdır.",
+  "scene": "sea",
+  "id": 3
+ },
+ {
+  "key": "n4",
+  "who": "V",
+  "t": 22.12,
+  "end": 27.26,
+  "ru": "Акулы морщатся. Вкус не тот. Половина армии уже просится обратно.",
+  "az": "Köpəkbalıqları üz turşudur. Dad o dad deyil. Ordunun yarısı artıq geri qayıtmaq istəyir.",
+  "scene": "sea",
+  "id": 4
+ },
+ {
+  "key": "n5",
+  "who": "V",
+  "t": 27.71,
+  "end": 34.89,
+  "ru": "На севере море мелкое, как лужа, а зимой замерзает. Акулы упираются носом в лёд и передумывают.",
+  "az": "Şimalda dəniz gölməçə kimi dayazdır və qışda donur. Köpəkbalıqları burunlarını buza dirəyib fikirlərini dəyişirlər.",
+  "scene": "sea",
+  "id": 5
+ },
+ {
+  "key": "n6",
+  "who": "V",
+  "t": 35.34,
+  "end": 42.49,
+  "ru": "На юге глубже и теплее. Выжить проще, особенно бычьим акулам: они терпят даже пресную воду.",
+  "az": "Cənubda daha dərin və istidir. Sağ qalmaq asandır, xüsusilə buğa köpəkbalıqları üçün: onlar şirin suya da dözürlər.",
+  "scene": "sea",
+  "id": 6
+ },
+ {
+  "key": "n7",
+  "who": "V",
+  "t": 42.94,
+  "end": 48.08,
+  "ru": "Из еды — килька. Мелкая рыбка. Акулы недовольны: это не стейк.",
+  "az": "Yeməyə kilkə var. Xırda balıq. Köpəkbalıqları narazıdır: bu bifşteks deyil.",
+  "scene": "sea",
+  "id": 7
+ },
+ {
+  "key": "n8",
+  "who": "V",
+  "t": 48.52,
+  "end": 54.25,
+  "ru": "Осётры смотрят на гостей свысока. Они живут на Земле ещё со времён динозавров.",
+  "az": "Nərələr qonaqlara yuxarıdan baxır. Onlar Yer üzündə hələ dinozavrlar dövründən yaşayırlar.",
+  "scene": "sea",
+  "id": 8
+ },
+ {
+  "key": "n9",
+  "who": "V",
+  "t": 54.7,
+  "end": 58.15,
+  "ru": "Каспийский тюлень делает вид, что никого не заметил.",
+  "az": "Xəzər suiti heç kimi görmədiyini göstərir.",
+  "scene": "sea",
+  "id": 9
+ },
+ {
+  "key": "n10",
+  "who": "V",
+  "t": 58.6,
+  "end": 62.64,
+  "ru": "Рыбаки в шоке: «Мы просили осётра, а получили акулу!»",
+  "az": "Balıqçılar şokdadır: «Biz nərə istədik, köpəkbalığı çıxdı!»",
+  "scene": "sea",
+  "id": 10
+ },
+ {
+  "key": "n11",
+  "who": "V",
+  "t": 63.09,
+  "end": 72.35,
+  "ru": "Итог: двести акул — больше, чем двадцать, но всё равно мало, чтобы надёжно создать новую популяцию. Скорее всего, они не приживутся.",
+  "az": "Yekun: iki yüz köpəkbalığı iyirmidən çoxdur, amma yeni populyasiya yaratmaq üçün yenə də azdır. Çox güman ki, onlar uyğunlaşmayacaq.",
+  "scene": "sea",
+  "id": 11
+ },
+ {
+  "key": "n12",
+  "who": "V",
+  "t": 72.8,
+  "end": 79.3,
+  "ru": "Настоящие проблемы Каспия — не акулы, а загрязнение, браконьерство и падающий уровень воды.",
+  "az": "Xəzərin əsl problemləri köpəkbalıqları deyil, çirklənmə, brakonyerlik və su səviyyəsinin enməsidir.",
+  "scene": "sea",
+  "id": 12
+ },
+ {
+  "key": "n13",
+  "who": "V",
+  "t": 79.75,
+  "end": 84.02,
+  "ru": "А акулы возвращаются в аквариум. Все двести. Конец.",
+  "az": "Köpəkbalıqları isə akvariuma qayıdır. Hamısı iki yüz. Son.",
+  "scene": "sea",
+  "id": 13
+ }
+]
