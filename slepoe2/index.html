@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Слепое пятно</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000}
+  body{display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;overflow:hidden;background:#000}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:"DejaVu Sans","Trebuchet MS","Segoe UI",system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="stage"><svg id="svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"></svg></div>
+<script src="../shared/engine.js"></script>
+<script src="../shared/puppet.js"></script>
+<script src="../shared/fx.js"></script>
+<script src="lines.js"></script>
+<script>
+E.TOTAL = 300; E.W = 1280; E.H = 720; const END = 300;
+const { el, G, raw } = E; const OUT = '#05070b';
+const L = {}; LINES.forEach(l => L[l.key] = l);
+const T0 = k => L[k].t, T1 = k => L[k].end;
+const wins = (who, a = 0, b = 999) => LINES.filter(l => l.who === who && l.t >= a && l.t < b).map(l => [l.t, l.end]);
+function fill(list, end = END, first = 'neutral') { const o = []; const pts = list.slice().sort((a, b) => a[0] - b[0]); if (!pts.length || pts[0][0] > 0) pts.unshift([0, first]); pts.forEach((p, i) => o.push([p[0], i + 1 < pts.length ? pts[i + 1][0] : end, p[1]])); return o; }
+let seed = 5; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const RS = 1.3, FY = 650, ST = P.POSE.stand, LEG = 256;
+const S = { A: [5.8, T1('r1') + 5.5], B: null, C: null, E: null, F: null, G: null, H: null, I: null };
+S.B = [S.A[1], T0('r2') - .7]; S.C = [S.B[1], T0('l3') - 1.2]; S.E = [S.C[1], T0('r5') - .3]; S.F = [S.E[1], T0('r7') + 3.8]; S.G = [S.F[1], T0('l8') - .7]; S.H = [S.G[1], END];
+function trk(node, pts) { let x = 0, y = 0, r = 0, s = 1, f = 1, o = 1, uo = pts.some(p => p[6] !== undefined); const srt = pts.slice().sort((a, b) => a[0] - b[0]).filter((q, k, arr) => k === 0 || q[0] > arr[k - 1][0]); E.anim(node, srt.map(([t, px, py, pr, ps, pf, po]) => { if (px !== undefined) x = px; if (py !== undefined) y = py; if (pr !== undefined) r = pr; if (ps !== undefined) s = ps; if (pf !== undefined) f = pf; if (po !== undefined) o = po; const fr = { transform: `translate(${x}px,${y}px) rotate(${r}deg) scale(${s * f},${s})` }; if (uo) fr.opacity = o; return [t, fr]; })); }
+const txt = (p, x, y, s, size = 40, col = '#fff', anchor = 'middle', w = 800) => { const t = el('text', { x, y, 'font-size': size, 'font-weight': w, fill: col, 'text-anchor': anchor }, p); t.textContent = s; return t; };
+const D = E.defs;
+const grad = (id, stops, x2 = 0, y2 = 1) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2, y2 }, D); stops.forEach(([o, c, a = 1]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g)); };
+const rgrad = (id, stops) => { const g = el('radialGradient', { id, cx: .5, cy: .5, r: .5 }, D); stops.forEach(([o, c, a = 1]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g)); };
+grad('skyN', [[0, '#050b16'], [1, '#1c3350']]); grad('skyD', [[0, '#2a3a5e'], [.6, '#c58a78'], [1, '#f2b676']]);
+grad('wallU', [[0, '#1f2a28'], [1, '#2c3a36']]); grad('wallL', [[0, '#2d3b37'], [1, '#1b2623']]); grad('floor', [[0, '#1a1f1d'], [1, '#07090a']]);
+grad('ground', [[0, '#17201a'], [1, '#07090a']]); grad('groundD', [[0, '#3a3a2e'], [1, '#14160f']]);
+grad('beam', [[0, '#fff6d8', .6], [1, '#fff6d8', 0]], 1, 0); rgrad('glow', [[0, '#fff', .5], [1, '#fff', 0]]); rgrad('vg', [[.5, '#000', 0], [1, '#000', .85]]);
+
+
+/* ================= movement: body speed is matched to the legs so there is no sliding ================= */
+function place(p, t, x, y = FY, flip = 1, rot = 0, sc = RS) { p.cur = { x, y, flip, rot, sc }; p.path = p.path || []; p.go([[t, x, y, flip, rot, sc]]); p.path.push([t, x, y, flip]); }
+function put(p, t, patch) { const c = Object.assign({}, p.cur, patch); p.go([[t, c.x, c.y, c.flip, c.rot, c.sc]]); p.cur = c; p.path.push([t, c.x, c.y, c.flip]); }
+function hold(p, t) { const c = p.cur; p.go([[t, c.x, c.y, c.flip, c.rot, c.sc]]); p.path.push([t, c.x, c.y, c.flip]); }
+function jump(p, t, patch) { const c = p.cur; p.go([[t - .001, c.x, c.y, c.flip, c.rot, c.sc]]); p.path.push([t - .001, c.x, c.y, c.flip]); put(p, t, patch); }
+function legs(p, t0, t1, kind, step, amp) { if (p.pstate) P.JOINTS.forEach((j, k) => p.rot(j, [[t0 - .06, p.pstate.ang[k]]])); if (kind === 'run') P.run(p, t0, t1, step, amp); else P.walk(p, t0, t1, step, amp); p.pstate = { ang: ST, t: t1 }; }
+// go from the current x to x1 between t0 and t1: walks if slow, runs if fast, with the leg swing set from the speed (v = 2*L*sin(amp)/step)
+function go(p, t0, t1, x1, o = {}) {
+  const c = p.cur, v = Math.abs(x1 - c.x) / (t1 - t0); const flip = o.flip !== undefined ? o.flip : (x1 >= c.x ? 1 : -1);
+  const kind = v > 420 ? 'run' : 'walk'; const step = kind === 'run' ? .27 : (v > 160 ? .4 : .62); const amp = Math.min(kind === 'run' ? 46 : 30, Math.asin(Math.min(.9, v * step / (2 * LEG))) * 57.3);
+  if (flip !== c.flip) jump(p, t0, { flip });
+  if (kind === 'run') { const n = Math.max(1, Math.round((t1 - t0) / step)); const cc = p.cur; p.go([[t0, cc.x, cc.y, cc.flip, cc.rot, cc.sc]]); p.path.push([t0, cc.x, cc.y, cc.flip]); for (let i = 1; i <= n; i++) { const tt = t0 + (t1 - t0) * i / n, xx = cc.x + (x1 - cc.x) * i / n; p.go([[tt - (t1 - t0) / n * .5, xx - (x1 - cc.x) / n * .5, FY - 20, cc.flip, 0, cc.sc], [tt, xx, FY, cc.flip, 0, cc.sc]]); p.path.push([tt, xx, FY, cc.flip]); } p.cur = Object.assign({}, cc, { x: x1, y: FY, flip }); }
+  else { const cc = p.cur; p.go([[t0, cc.x, cc.y, cc.flip, cc.rot, cc.sc]]); p.path.push([t0, cc.x, cc.y, cc.flip]); put(p, t1, { x: x1 }); }
+  legs(p, t0, t1, kind, step, amp);
+}
+const xAt = (p, t) => { const a = p.path.slice().sort((u, v) => u[0] - v[0]); if (t <= a[0][0]) return a[0][1]; for (let i = 1; i < a.length; i++) if (t <= a[i][0]) { const k = (t - a[i - 1][0]) / Math.max(.001, a[i][0] - a[i - 1][0]); return a[i - 1][1] + (a[i][1] - a[i - 1][1]) * k; } return a[a.length - 1][1]; };
+const flipAt = (p, t) => (p.path.slice().sort((u, v) => u[0] - v[0]).filter(q => q[0] <= t).pop() || p.path[0])[3];
+/* ================= characters ================= */
+const SPEC = {
+  A: { skin: '#e6b48e', hair: 'short', hairColor: '#2b1d12', top: 'jacket', topColor: '#33445c', bottom: 'pants', bottomColor: '#21252d', shoes: '#15171c', scale: .98, brow: '#2b1d12', eyeMosaic: true },
+  L: { skin: '#f2c9a0', hair: 'long', hairColor: '#3a2314', top: 'jacket', topColor: '#7d3548', bottom: 'pants', bottomColor: '#252a34', shoes: '#15171c', scale: .92, cheeks: true, brow: '#3a2314', eyeMosaic: true },
+  R: { skin: '#d9a273', hair: 'spiky', hairColor: '#141414', top: 'tee', topColor: '#2f7d5a', emblem: 'ball', bottom: 'pants', bottomColor: '#30343c', shoes: '#15171c', scale: 1.0, belly: 8, brow: '#141414', eyeMosaic: true },
+  K: { skin: '#f2c9a0', hair: 'swept', hairColor: '#6a3a1a', top: 'tee', topColor: '#d4d6dc', bottom: 'pants', bottomColor: '#2a2f3a', shoes: '#15171c', scale: .98, brow: '#4a2a12', eyeMosaic: true }
+};
+const actors = E.layers.actors;
+const mk = k => P.make(actors, SPEC[k]);
+const Ar = mk('A'), Le = mk('L'), Ro = mk('R'), Ki = mk('K'), everyone = [Ar, Le, Ro, Ki];
+// full-face mosaic ("the mark has spread"), hidden until needed
+function faceBlock(p, t0, t1) { const g = E.G(p.parts.head); g.setAttribute('transform', 'translate(0 -268)'); const cs = ['#d9a878', '#c18f62', '#a87449', '#e6c19a', '#8d6140', '#3b3430', '#6a6560']; for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) el('rect', { x: -46 + c * 15.4, y: -50 + r * 16.6, width: 15.8, height: 17, fill: cs[Math.floor(rnd() * cs.length)] }, g); E.anim(g, [[0, { opacity: 0 }], [t0, { opacity: 0 }], [t0 + .6, { opacity: 1 }], [t1, { opacity: 1 }]]); return g; }
+
+/* ================= the Watcher: tall coat, long arms, a block of grey squares for a face ================= */
+function Watcher(parent) {
+  const g = E.G(parent), body = E.G(g);
+  raw(body, `<path d="M-46 -420 Q-60 -300 -80 0 L80 0 Q60 -300 46 -420 Q0 -440 -46 -420Z" fill="#050608" stroke="rgba(140,170,255,.28)" stroke-width="3"/><rect x="-96" y="-410" width="22" height="380" rx="10" fill="#050608" stroke="rgba(140,170,255,.25)" stroke-width="2"/><rect x="74" y="-410" width="22" height="380" rx="10" fill="#050608" stroke="rgba(140,170,255,.25)" stroke-width="2"/><rect x="-14" y="-470" width="28" height="60" fill="#0b0c10"/>`);
+  const vars = [0, 1, 2].map(v => { const h = E.G(body); const cs = ['#9a9a9a', '#6a6a6a', '#3a3a3a', '#c9c9c9', '#1a1a1a', '#808080']; for (let r = 0; r < 7; r++) for (let c = 0; c < 6; c++) el('rect', { x: -42 + c * 14, y: -580 + r * 15, width: 14.4, height: 15.4, fill: cs[Math.floor(rnd() * cs.length)] }, h); return h; });
+  const w = [[], [], []]; for (let t = 0, k = 0; t < E.TOTAL; t += .26, k++) w[k % 3].push([t, t + .26]); vars.forEach((h, i) => E.vis(h, w[i]));
+  const sway = []; for (let t = 0; t < E.TOTAL; t += 1) sway.push([t, { transform: `rotate(${Math.sin(t * 1.7) * 1.4}deg)` }]); body.style.transformOrigin = '0px 0px'; E.anim(body, sway);
+  return g;
+}
+const Wt = Watcher(actors);
+
+/* ================= beams (flashlights) ================= */
+const beams = [Ar, Le].map(p => { const b = E.G(actors); b.style.mixBlendMode = 'screen'; raw(b, `<polygon points="0,0 640,-130 640,130" fill="url(#beam)"/><circle cx="2" cy="0" r="9" fill="#fff6d8"/>`); return b; });
+function beamFollow(p, b, wins) { const pts = []; const ts = new Set(); wins.forEach(([a, c]) => { for (let t = a; t <= c; t += .4) ts.add(+t.toFixed(2)); }); const keys = [...ts].sort((a, c) => a - c); keys.forEach(t => { const x = xAt(p, t), fl = (p.path.slice().sort((u, v) => u[0] - v[0]).filter(q => q[0] <= t).pop() || p.path[0])[3]; pts.push([t, x + 62 * fl, FY - 178, fl > 0 ? 3 : -3, 1, fl, 1]); }); if (!pts.length) return; trk(b, pts); E.vis(b, wins); }
+
+/* ================= scene builders ================= */
+function frame(g, x, y, w, h, people, tonight) {
+  const f = E.G(g); raw(f, `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#4a3322" stroke="#0a0806" stroke-width="3"/><rect x="${x + 6}" y="${y + 6}" width="${w - 12}" height="${h - 12}" fill="${tonight ? '#c9c2b2' : '#a8987a'}"/>`);
+  for (let i = 0; i < people; i++) { const px = x + 14 + (i + .5) * ((w - 28) / people), py = y + h - 16; raw(f, `<rect x="${px - 7}" y="${py - 24}" width="14" height="24" rx="4" fill="${tonight ? ['#33445c', '#7d3548', '#2f7d5a'][i % 3] : '#4a3a2a'}"/><circle cx="${px}" cy="${py - 32}" r="8" fill="#d8b890"/>`); for (let k = 0; k < 4; k++) el('rect', { x: px - 8 + k * 4, y: py - 36, width: 4.2, height: 4.2, fill: k % 2 ? '#3a3430' : '#9a7a5a' }, f); }
+  return f;
+}
+function corridor(g, W, o = {}) {
+  raw(g, `<rect width="${W}" height="720" fill="#050807"/><rect y="70" width="${W}" height="310" fill="url(#wallU)"/><rect y="380" width="${W}" height="230" fill="url(#wallL)"/><rect y="372" width="${W}" height="10" fill="#0c1210"/><rect y="600" width="${W}" height="120" fill="url(#floor)"/><rect y="596" width="${W}" height="8" fill="#0a0f0d"/><rect width="${W}" height="70" fill="#0b100e"/>`);
+  for (let x = 60; x < W; x += 440) { const dead = ((x - 60) / 440) % 3 === 1; const fx = E.G(g); raw(fx, `<rect x="${x}" y="62" width="170" height="14" rx="3" fill="${dead ? '#262b28' : o.red ? '#ff4a3a' : '#e8f2d8'}"/>`); if (!dead) { const gl = el('ellipse', { cx: x + 85, cy: 190, rx: 280, ry: 190, fill: o.red ? '#ff3a2a' : '#cfe8c0', opacity: .13 }, g); gl.style.mixBlendMode = 'screen'; E.flicker(gl, .13, 3 + Math.floor(x / 440)); E.flicker(fx, 1, 9 + Math.floor(x / 440)); const fl = el('ellipse', { cx: x + 85, cy: 640, rx: 230, ry: 26, fill: o.red ? '#ff3a2a' : '#cfe8c0', opacity: .1 }, g); fl.style.mixBlendMode = 'screen'; } }
+  for (let x = 120; x < W - 100; x += 230) { if ((x - 120) % 690 === 0) { raw(g, `<rect x="${x}" y="230" width="130" height="370" fill="#17201d" stroke="#0a0f0d" stroke-width="6"/><rect x="${x + 22}" y="262" width="86" height="120" fill="#0a1214" stroke="#0a0f0d" stroke-width="4"/><circle cx="${x + 112}" cy="440" r="7" fill="#a89a5a"/>`); } else raw(g, `<rect x="${x}" y="330" width="80" height="270" fill="#26394a" stroke="#0a0f0d" stroke-width="4"/><path d="M${x + 14} 360 h52 M${x + 14} 372 h52 M${x + 14} 384 h52" stroke="#0a1118" stroke-width="3"/><rect x="${x}" y="326" width="80" height="8" fill="#31485c"/>`); }
+  const fr = o.frames || []; fr.forEach(([x, y, w, h, n, tonight]) => frame(g, x, y, w, h, n, tonight));
+  const clk = E.G(g); raw(clk, `<circle cx="${(o.clockX || 300)}" cy="150" r="30" fill="#d8d4c4" stroke="#0a0806" stroke-width="5"/><path d="M${o.clockX || 300} 150 v-18 M${o.clockX || 300} 150 l14 8" stroke="#0a0806" stroke-width="3"/>`);
+  if (o.fog) for (let i = 0; i < 5; i++) { const f = el('ellipse', { cx: 0, cy: 0, rx: 480, ry: 90, fill: '#9fb8a8', opacity: .06 }, g); const a = []; for (let t = 0; t < E.TOTAL; t += 6) a.push([t, { transform: `translate(${(i * W / 5 + t * 14) % W}px,${520 + (i % 3) * 40}px)` }]); E.anim(f, a); }
+}
+function exterior(g, W, dawn) {
+  raw(g, `<rect width="${W}" height="720" fill="url(#${dawn ? 'skyD' : 'skyN'})"/>`);
+  if (!dawn) { for (let i = 0; i < 70; i++) el('circle', { cx: rnd() * W, cy: rnd() * 260, r: .6 + rnd() * 1.4, fill: '#cfe0ff', opacity: .4 + rnd() * .5 }, g); raw(g, `<circle cx="${W * .62}" cy="130" r="150" fill="#cfe0ff" opacity=".07"/><circle cx="${W * .62}" cy="130" r="64" fill="#e8f0ff"/><circle cx="${W * .62 - 20}" cy="116" r="12" fill="#c5d2ea"/><circle cx="${W * .62 + 18}" cy="144" r="8" fill="#c5d2ea"/>`); }
+  else raw(g, `<circle cx="${W * .5}" cy="470" r="220" fill="#ffd6a0" opacity=".25"/><circle cx="${W * .5}" cy="470" r="90" fill="#ffe2b0"/>`);
+  const bx = W * .28, bw = 1200; const col = dawn ? ['#3a3e50', '#2c3040'] : ['#1e242e', '#12161d'];
+  raw(g, `<rect x="${bx}" y="150" width="${bw}" height="440" fill="${col[0]}" stroke="${OUT}" stroke-width="5"/><rect x="${bx - 30}" y="124" width="${bw + 60}" height="40" fill="${col[1]}" stroke="${OUT}" stroke-width="5"/>`);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) { const x = bx + 50 + c * 128, y = 200 + r * 120; const lit = !dawn && r === 1 && c === 6; const w = el('rect', { x, y, width: 80, height: 82, fill: lit ? '#e8c880' : dawn ? '#6a6a80' : '#0a1018', stroke: OUT, 'stroke-width': 4 }, g); if (lit) E.flicker(w, 1, 4); raw(g, `<path d="M${x + 40} ${y} v82 M${x} ${y + 41} h80" stroke="${OUT}" stroke-width="3"/>`); }
+  const dx = bx + bw / 2 - 90;
+  raw(g, `<rect x="${dx - 40}" y="470" width="260" height="120" fill="${col[1]}" stroke="${OUT}" stroke-width="5"/><rect x="${dx}" y="440" width="180" height="150" fill="#0a0e14" stroke="${OUT}" stroke-width="6"/><path d="M${dx + 90} 440 v150" stroke="${OUT}" stroke-width="5"/><rect x="${dx + 10}" y="410" width="160" height="26" fill="#1a1d24" stroke="${OUT}" stroke-width="3"/>`); txt(g, dx + 90, 430, 'ШКОЛА № 13', 18, '#6a6f7a', 'middle', 900);
+  const dr = E.G(g); raw(dr, `<rect x="${dx + 4}" y="446" width="86" height="142" fill="#000"/><rect x="${dx + 4}" y="446" width="86" height="142" fill="#a8c0d0" opacity=".08"/>`); E.vis(dr, [[-1, -.5]]); g.dr = dr;
+  raw(g, `<rect y="590" width="${W}" height="130" fill="url(#${dawn ? 'groundD' : 'ground'})"/>`);
+  for (let x = 0; x < W; x += 34) raw(g, `<rect x="${x}" y="470" width="6" height="130" fill="${dawn ? '#14151c' : '#050709'}"/>`); raw(g, `<rect y="474" width="${W}" height="6" fill="${dawn ? '#14151c' : '#050709'}"/><rect y="560" width="${W}" height="6" fill="${dawn ? '#14151c' : '#050709'}"/>`);
+  [90, 420, W - 300].forEach(x => raw(g, `<path d="M${x} 600 L${x + 8} 300 Q${x - 60} 260 ${x - 120} 280 M${x + 8} 380 Q${x + 60} 330 ${x + 130} 340 M${x + 4} 440 Q${x - 40} 390 ${x - 90} 400" stroke="${dawn ? '#111218' : '#04060a'}" stroke-width="16" fill="none" stroke-linecap="round"/>`));
+  for (let i = 0; i < 6; i++) { const f = el('ellipse', { cx: 0, cy: 0, rx: 460, ry: 70, fill: dawn ? '#ffd7b0' : '#9fb0c8', opacity: dawn ? .12 : .07 }, g); const a = []; for (let t = 0; t < E.TOTAL; t += 6) a.push([t, { transform: `translate(${(i * W / 6 + t * 12) % W}px,${560 + (i % 3) * 36}px)` }]); E.anim(f, a); }
+  return g;
+}
+function roomScene(g) {
+  raw(g, `<rect width="1500" height="720" fill="#0b0f16"/><rect y="560" width="1500" height="160" fill="#10141b"/><rect x="180" y="110" width="260" height="320" fill="#0c1a2e" stroke="#26374f" stroke-width="10"/><path d="M310 110 V430 M180 270 H440" stroke="#26374f" stroke-width="8"/><polygon points="180,430 440,430 700,720 80,720" fill="#7ea0d8" opacity=".08"/><rect x="900" y="150" width="400" height="230" fill="#18222c" stroke="#26374f" stroke-width="6"/>`);
+  for (let i = 0; i < 5; i++) raw(g, `<path d="M920 ${190 + i * 30} H1280" stroke="#31465a" stroke-width="3"/>`); [[950, 210], [1010, 228], [1090, 200], [1170, 240]].forEach(([x, y]) => raw(g, `<circle cx="${x}" cy="${y}" r="8" fill="#e8e8f0" stroke="#05070b" stroke-width="2"/><rect x="${x + 6}" y="${y - 40}" width="4" height="40" fill="#e8e8f0"/>`));
+  raw(g, `<rect x="880" y="470" width="420" height="40" fill="#21262e" stroke="#05070b" stroke-width="4"/><rect x="880" y="505" width="420" height="120" fill="#1a1e26" stroke="#05070b" stroke-width="4"/><g>` + Array.from({ length: 14 }, (_, i) => `<rect x="${888 + i * 29}" y="474" width="26" height="34" fill="#cfd2d8" stroke="#05070b" stroke-width="2"/>`).join('') + Array.from({ length: 9 }, (_, i) => `<rect x="${898 + i * 40 + (i > 2 ? 30 : 0) + (i > 5 ? 30 : 0)}" y="474" width="16" height="22" fill="#05070b"/>`).join('') + `</g>`);
+  [[120, 560], [330, 590], [520, 560], [700, 600]].forEach(([x, y]) => raw(g, `<rect x="${x}" y="${y - 70}" width="100" height="10" fill="#3a2a1c"/><rect x="${x + 8}" y="${y - 60}" width="6" height="60" fill="#05070b"/><rect x="${x + 86}" y="${y - 60}" width="6" height="60" fill="#05070b"/>`));
+  const cam = E.G(g); raw(cam, `<rect x="-34" y="-26" width="68" height="46" rx="8" fill="#16181e" stroke="#05070b" stroke-width="4"/><rect x="-22" y="-16" width="40" height="30" rx="4" fill="#06080c"/><circle cx="24" cy="-16" r="5" fill="#ff2a2a"/>`); cam.setAttribute('transform', 'translate(1030 462)'); const led = cam.lastChild; E.anim(led, [0, 1, 2, 3, 4].map(i => [i * 1.0, { opacity: i % 2 ? .1 : 1 }])); const ls = []; for (let t = 0; t < E.TOTAL; t += .8) ls.push([t, { opacity: Math.round(t / .8) % 2 ? .15 : 1 }]); E.anim(led, ls);
+  for (let i = 0; i < 40; i++) { const d = el('circle', { r: .8 + rnd() * 1.6, fill: '#cfe0ff', opacity: .5 }, g); const x0 = 140 + rnd() * 300; const a = []; for (let t = 0; t < E.TOTAL; t += 4) a.push([t, { transform: `translate(${x0 + Math.sin(t + i) * 30}px,${140 + ((t * 20 + i * 40) % 380)}px)` }]); E.anim(d, a); }
+}
+function hallway(g, o = {}) {  // one-point perspective hallway for the camera footage
+  raw(g, `<rect width="1280" height="720" fill="#04080a"/><polygon points="0,0 1280,0 800,300 480,300" fill="#0a1214"/><polygon points="0,720 1280,720 800,420 480,420" fill="#0b1210"/><polygon points="0,0 480,300 480,420 0,720" fill="#14201d"/><polygon points="1280,0 800,300 800,420 1280,720" fill="#101a18"/><rect x="480" y="300" width="320" height="120" fill="#020405"/>`);
+  for (let i = 0; i < 6; i++) { const z = Math.pow(.62, i), x1 = 640 - 640 * z, x2 = 640 + 640 * z, ty = 360 - 330 * z, by = 360 + 330 * z; raw(g, `<path d="M${x1} ${ty} L${x1} ${by} M${x2} ${ty} L${x2} ${by}" stroke="#0a100e" stroke-width="${4 * z + 1}"/><rect x="${x1 + 4}" y="${360 - 110 * z}" width="${60 * z}" height="${200 * z}" fill="#0a0f10" opacity=".9"/><rect x="${x2 - 4 - 60 * z}" y="${360 - 110 * z}" width="${60 * z}" height="${200 * z}" fill="#0a0f10" opacity=".9"/>`); const lg = el('ellipse', { cx: 640, cy: 360 - 280 * z, rx: 130 * z + 20, ry: 24 * z + 6, fill: '#dff0d8', opacity: .12 }, g); E.flicker(lg, .12, 3 + i); }
+}
+
+/* ================= SCENES ================= */
+const WA = 2100, WB = 3500, WC = 1500;
+let extA = null, extG = null;
+const frames = [[300, 200, 150, 100, 7], [620, 190, 160, 110, 8], [930, 200, 150, 100, 6], [1250, 190, 170, 110, 9], [1570, 200, 150, 100, 5], [1890, 195, 160, 105, 8], [2200, 160, 230, 150, 3, true], [2540, 200, 150, 100, 7]];
+E.scene(S.A[0], S.A[1], g => { extA = exterior(g, WA, false); });
+E.scene(S.B[0], S.B[1], g => corridor(g, WB, { fog: true, clockX: 420, frames }));
+E.scene(S.C[0], S.C[1], g => roomScene(g));
+E.scene(S.E[0], S.E[1], g => corridor(g, WB, { fog: true, red: true, clockX: 420, frames }));
+let roomF = null;
+E.scene(S.F[0], S.F[1], g => { roomScene(g); roomF = E.G(g); raw(roomF, `<rect x="40" y="190" width="140" height="400" fill="#000" stroke="#05070b" stroke-width="8"/>`); const dc = E.G(g); raw(dc, `<rect x="40" y="190" width="140" height="400" fill="#2a1e14" stroke="#05070b" stroke-width="8"/><circle cx="150" cy="400" r="9" fill="#c9b26a"/><rect x="54" y="210" width="112" height="150" fill="#1a120c"/>`); roomF.closed = dc; });
+E.scene(S.G[0], S.G[1], g => corridor(g, WB, { fog: true, clockX: 420, frames }));
+E.scene(S.H[0], S.H[1], g => { extG = exterior(g, WA, true); });
+const doorSc = E.G(E.layers.scenes); raw(doorSc, `<rect x="2990" y="228" width="150" height="378" fill="#1a2420" stroke="#05070b" stroke-width="7"/><rect x="3012" y="258" width="106" height="136" fill="#090f12" stroke="#05070b" stroke-width="4"/><rect x="3040" y="410" width="50" height="62" fill="#d8d0b0" stroke="#05070b" stroke-width="2"/>`);
+E.vis(doorSc, [[S.B[0], S.B[1]], [S.E[0], S.E[1]], [S.G[0], S.G[1]]]);
+const doorOpen = E.G(E.layers.scenes); raw(doorOpen, `<rect x="2990" y="228" width="150" height="378" fill="#000"/><rect x="2990" y="228" width="150" height="378" fill="#ff3a2a" opacity=".05"/>`);
+E.vis(doorOpen, [[S.B[1] - 2.5, S.B[1]], [S.E[0], S.E[1]], [S.G[0], T0('l7') + 4.3]]);
+const cam = FX.camera([E.layers.scenes, actors]); const fxw = E.G(cam.inner); FX.parent = fxw;
+E.layers.actors.style.filter = 'contrast(1.08) saturate(.9)';
+
+/* ================= placement + choreography ================= */
+Wt.parentNode.removeChild(Wt); actors.appendChild(Wt);      // the Watcher is in front of the actors (they sneak behind it)
+const chrs = [Ar, Le, Ro];
+const WP = [], wpt = (t, x, y, sc) => WP.push([t, x, y, 0, sc]);
+// ---- A: the gate; the voice message ----
+{
+  const a0 = S.A[0]; [[Ar, 600], [Le, 500], [Ro, 400]].forEach(([p, x]) => place(p, a0, x, FY + 26, 1));
+  P.seq(Ar, [[a0, 'relaxed'], [T0('a2b') - .1, 'shrug'], [T1('a2b') + .2, 'relaxed']]); P.seq(Le, [[a0, 'relaxed'], [T0('a2') - .1, 'sip'], [T1('k6') + .6, 'relaxed']]); P.seq(Ro, [[a0, 'relaxed'], [T0('a1') - .1, 'shrug'], [T1('a1') + .3, 'relaxed'], [T0('r1') - .1, 'shrug'], [T1('r1') + .3, 'relaxed']]);
+  const w0 = T1('r1') + 1.0, w1 = S.A[1] - 1.3;
+  [[Ar, 1190], [Le, 1090], [Ro, 990]].forEach(([p, x], k) => { go(p, w0 + k * .5, w1, x); P.seq(p, [[w1 + .1, 'relaxed']]); });
+  E.vis(extA.dr, [[S.A[1] - 2.6, S.A[1]]]);
+}
+// ---- B: the corridor, the photos ----
+const pathA = [[S.B[0], 120], [T0('p1') - .4, 700], [T0('p3'), 1350], [T0('p5') - .8, 2130], [T1('p6') + 1.2, 2130], [S.B[1] - .6, 2900]];
+{
+  [[Ar, 0], [Le, -110], [Ro, -220]].forEach(([p, off]) => { place(p, S.B[0], pathA[0][1] + off, FY, 1); for (let i = 1; i < pathA.length; i++) { const x = pathA[i][1] + off; if (Math.abs(pathA[i][1] - pathA[i - 1][1]) > 30) go(p, pathA[i - 1][0], pathA[i][0], x, { flip: 1 }); else { hold(p, pathA[i - 1][0]); put(p, pathA[i][0], { x }); P.seq(p, [[pathA[i - 1][0] + .1, 'relaxed']]); } } });
+  P.seq(Le, [[T0('p1') - .1, 'point'], [T1('p1') + .2, 'relaxed'], [T0('p5') - .1, 'point'], [T1('p5') + .6, 'hug']]);
+  P.seq(Ar, [[T0('p3') - .1, 'point'], [T1('p3') + .3, 'relaxed'], [T0('p6') + .2, 'hug']]); P.seq(Ro, [[T0('p2') - .1, 'shrug'], [T1('p2') + .3, 'relaxed'], [T0('p6') - .3, 'guard'], [T1('p6') + 2.4, 'relaxed']]);
+  E.flash(T0('p5') + 1.3, '#fff', .35, .28); E.flash(T0('p6') + .1, '#fff', .3, .22);
+}
+// ---- C: the music room: the key and Kirill's camera ----
+{
+  const c0 = S.C[0]; place(Ar, c0, 240, FY, 1); place(Le, c0, 150, FY, 1); place(Ro, c0, 60, FY, 1);
+  [[Ar, 930], [Le, 830], [Ro, 730]].forEach(([p, x], k) => { go(p, c0 + k * .3, c0 + 2.6 + k * .2, x); });
+  P.seq(Ro, [[c0 + 3.2, 'point'], [T1('r2') + .4, 'relaxed']]); P.seq(Ar, [[c0 + 3.2, 'relaxed']]); P.seq(Le, [[c0 + 3.2, 'relaxed'], [T0('l2') - .1, 'point'], [T1('l2') + .4, 'relaxed']]);
+}
+// ---- E: the corridor, red light: stand-off, then the retreat ----
+const BK = [[T0('r3') + .15, 330], [T0('l4') + .5, 480], [T0('r4') + .2, 1050], [T1('r4') + 1.4, 1300], [T0('l5') - 4, 1500], [T0('l5') + 2.4, 1800], [T0('a6') - 1.5, 2200], [T0('a6') + 3.5, 2350], [T0('l6') - 4, 2500], [T0('l6') + 1.7, 2780], [T0('l6') + 5, 3000], [T0('l6') + 8.5, 3100]];
+{
+  const e0 = S.E[0]; place(Ar, e0, 700, FY, -1); place(Le, e0, 790, FY, -1); place(Ro, e0, 880, FY, -1);
+  chrs.forEach(p => P.seq(p, [[e0, 'guard']]));
+  // after "a5": walk backwards (still watching), then run in bursts while it is frozen
+  const wb0 = T0('a5') + .4, wb1 = T0('r4') - .4;
+  [Ar, Le, Ro].forEach((p, k) => { go(p, wb0, wb1, 1000 + k * 90, { flip: -1 }); });
+  const B1 = [T0('r4') + 3.9, T0('r4') + 6.0, 2000], B2 = [T0('l5') + 3.0, T0('l5') + 4.8, 2900], B3 = [T0('l6') - .7, T0('l6') + 1.0, 3050];
+  [B1, B2, B3].forEach(([t0, t1, x], bi) => { [Ar, Le, Ro].forEach((p, k) => { jump(p, t0 + .02 * k, { flip: 1 }); go(p, t0 + .02 * k, t1 + k * .1, x + (bi === 2 ? 0 : (2 - k) * 70 - 70 + k * 0) + (bi === 2 ? -k * 40 : 0), { flip: 1 }); const tt = t1 + k * .1 + .15; jump(p, tt, { flip: bi === 2 ? 1 : -1 }); P.seq(p, [[tt, bi === 2 ? 'relaxed' : 'guard']]); }); });
+  // the Watcher: it moves only when the light goes out
+  wpt(S.E[0] - .001, 120, FY + 10, .86); wpt(S.E[0], 120, FY + 10, .86);
+  let px = 120; BK.forEach(([t, x]) => { wpt(t - .001, px, FY + 10, .86); wpt(t, x, FY + 10, .86); px = x; }); wpt(S.E[1] - .001, px, FY + 10, .86);
+  const blk = el('rect', { width: 1280, height: 720, fill: '#000' }, E.layers.fx); const bf = [[0, { opacity: 0 }]]; BK.forEach(([t]) => { bf.push([t - .001, { opacity: 0 }], [t, { opacity: 1 }], [t + .2, { opacity: 1 }], [t + .21, { opacity: 0 }]); }); E.anim(blk, bf);
+}
+// ---- F: inside the music room: it is in here with them. Roma keeps looking. The others slip past it. ----
+{
+  const f0 = S.F[0];
+  place(Ro, f0, 800, FY, -1); place(Ar, f0, 1000, FY, -1); place(Le, f0, 1100, FY, -1);
+  chrs.forEach(p => P.seq(p, [[f0, 'guard']]));
+  const s0 = T0('r6') + .3, s1 = T1('r7') + .9;
+  [[Ar, 150], [Le, 80]].forEach(([p, x], k) => { jump(p, s0 + k * .8, { y: FY - 16, sc: RS * .9 }); go(p, s0 + k * .8, s1 + k * .8, x, { flip: -1 }); P.seq(p, [[s0 + k * .8, 'relaxed']]); });
+  wpt(S.F[0] - .001, 3100, FY + 10, .86); wpt(S.F[0], 520, FY + 10, .86); wpt(S.F[1] - .001, 520, FY + 10, .86);
+  E.vis(roomF.closed, [[T1('r7') + 2.9, S.F[1]]]); E.anim(roomF.closed, [[0, { opacity: 0 }], [T1('r7') + 2.6, { opacity: 0 }], [T1('r7') + 2.9, { opacity: 1 }]]);
+  P.seq(Ro, [[T0('r5') - .1, 'guard'], [T0('r6') - .1, 'guard']]);
+  E.flash(T1('r7') + 2.9, '#000', .5, .6);
+}
+// ---- G: the corridor outside the locked door ----
+{
+  const g0 = S.G[0]; place(Ar, g0, 2860, FY, 1); place(Le, g0, 2790, FY, 1);
+  P.seq(Le, [[g0, 'point'], [g0 + 1.6, 'hug']]); P.seq(Ar, [[g0, 'hug'], [g0 + 3, 'relaxed']]);
+  go(Ar, g0 + 3.2, S.G[1] - .2, 2200, { flip: -1 }); go(Le, g0 + 3.4, S.G[1] - .2, 2120, { flip: -1 });
+  const rattle = []; for (let t = g0 + 2.2; t < g0 + 3.0; t += .1) rattle.push([t, { transform: `translate(${(Math.round((t - g0) * 10) % 2 ? 4 : -4)}px,0px)` }]); E.anim(doorSc, [[0, { transform: 'translate(0px,0px)' }]].concat(rattle).concat([[g0 + 3.1, { transform: 'translate(0px,0px)' }]]));
+}
+// ---- H: dawn ----
+{
+  const h0 = S.H[0]; place(Le, h0, 1190, FY + 26, 1); place(Ar, h0, 1110, FY + 26, 1);
+  E.vis(extG.dr, [[S.H[0], END]]);
+  go(Le, h0 + .3, h0 + 3.5, 1010); go(Ar, h0 + .1, h0 + 3.2, 920); P.seq(Le, [[h0 + 3.6, 'relaxed'], [T0('l9') - .1, 'hug']]); P.seq(Ar, [[h0 + 3.4, 'relaxed'], [T0('a8') - .1, 'shrug'], [T1('a8') + .4, 'relaxed']]);
+}
+trk(Wt, WP);
+const endIn = T0('l6') + 2.3;
+Ar.show([[S.A[0], endIn], [S.F[0], T1('r7') + 2.1], [S.G[0], END]]); Le.show([[S.A[0], endIn], [S.F[0], T1('r7') + 2.7], [S.G[0], END]]); Ro.show([[S.A[0], endIn], [S.F[0], S.F[1]]]);
+E.vis(Wt, [[S.E[0], S.E[1]], [S.F[0], S.F[1]]]);
+// final window: Roma and the Watcher, still standing there
+{
+  const wI = E.G(fxw); raw(wI, `<g transform="translate(1448 420)"><rect x="-10" y="-70" width="20" height="70" rx="6" fill="#0a0c10"/><circle cx="0" cy="-82" r="12" fill="#0a0c10"/><rect x="-40" y="-130" width="22" height="130" rx="8" fill="#050608"/><rect x="-46" y="-168" width="34" height="38" fill="#7a7a7a"/></g>`);
+  E.anim(wI, [[0, { opacity: 0 }], [T0('l9') - .5, { opacity: 0 }], [T0('l9') + .5, { opacity: 1 }], [END - 12.6, { opacity: 1 }], [END - 12.5, { opacity: 0 }]]);
+}
+beams: { const mkb = () => { const b = E.G(actors); b.style.mixBlendMode = 'screen'; raw(b, '<polygon points="0,0 640,-130 640,130" fill="url(#beam)"/><circle cx="2" cy="0" r="9" fill="#fff6d8"/>'); return b; }; const bA = mkb(), bL = mkb(); const BW = [[S.A[0], S.A[1]], [S.B[0], S.C[0]], [S.E[0], T0('l6') + 2.3]]; const fb = (p, b) => { const ts = new Set(); BW.forEach(([a, c]) => { for (let t = a; t <= c; t += .4) ts.add(+t.toFixed(2)); }); const keys = [...ts].sort((a, c) => a - c); trk(b, keys.map(t => { const fl = flipAt(p, t); return [t, xAt(p, t) + 62 * fl, FY - 178, fl > 0 ? 3 : -3, 1, fl]; })); E.vis(b, BW); }; fb(Ar, bA); fb(Le, bL); }
+// ---- faces / talk ----
+Ar.mood(fill([[0, 'neutral'], [T0('a2b'), 'angry'], [S.B[0], 'worry'], [S.E[0], 'shock'], [S.G[0], 'sad']])); Le.mood(fill([[0, 'worry'], [T0('k6'), 'sad'], [S.E[0], 'shock'], [S.H[0], 'sad']])); Ro.mood(fill([[0, 'smug'], [T0('p5'), 'shock'], [S.E[0], 'shock'], [T0('r6'), 'worry']]));
+Ar.talk(wins('A')); Le.talk(wins('L'), 4); Ro.talk(wins('R'), 5); everyone.forEach(p => p.flush());
+// ---- the voice message overlay at the gate ----
+{ const o = E.G(E.layers.fx); raw(o, `<rect x="40" y="36" width="440" height="84" rx="22" fill="#10151c" stroke="#2c3a4c" stroke-width="4"/><circle cx="84" cy="78" r="22" fill="#d62828"/><text x="140" y="70" font-size="22" font-weight="800" fill="#fff">Кирилл · голосовое</text>`); for (let i = 0; i < 18; i++) { const r = el('rect', { x: 300 + i * 9, y: 66, width: 5, height: 24, rx: 2, fill: '#6aa8ff' }, o); const f = []; for (let t = T0('k1'); t < T1('k6'); t += .18) f.push([t, { transform: `scaleY(${.25 + .75 * Math.abs(Math.sin(t * 7 + i * 1.7))})`, transformOrigin: '0px 78px' }]); r.style.transformBox = 'fill-box'; r.style.transformOrigin = 'center'; E.anim(r, f.map(([t, q]) => [t, { transform: q.transform }])); } E.anim(o, [[0, { opacity: 0 }], [T0('k1') - .3, { opacity: 0 }], [T0('k1'), { opacity: 1 }], [T1('k6') + .4, { opacity: 1 }], [T1('k6') + .6, { opacity: 0 }]]); }
+/* ================= camera ================= */
+{
+  const k = []; const cl = (cx, cy, z, W) => [Math.min(W - 640 / z, Math.max(640 / z, cx)), Math.min(720 - 360 / z, Math.max(360 / z, cy)), z];
+  const add = (t, cx, cy, z, W) => k.push([t, ...cl(cx, cy, z, W)]);
+  const cut = (tNew) => { const last = k[k.length - 1]; k.push([tNew - .001, last[1], last[2], last[3]]); };
+  const P_ = { A: Ar, L: Le, R: Ro };
+  add(0, 640, 360, 1, 1280);
+  // A: close-ups on whoever speaks
+  add(S.A[0], 560, 400, 1.2, WA); LINES.filter(l => l.t >= S.A[0] && l.t < S.A[1] - 6).forEach(l => { const p = l.who === 'K' ? Le : P_[l.who]; add(l.t - .05, xAt(p, l.t) + 10, 400, 1.9, WA); add(l.end + .15, xAt(p, l.t) + 10, 405, 1.98, WA); add(l.end + .16, 520, 400, 1.25, WA); });
+  for (let t = T1('r1') + 1; t < S.A[1] - .3; t += 1.2) add(t, xAt(Ar, t) + 120, 390, 1.15, WA); cut(S.B[0]);
+  // B
+  { const ov = [[T0('p5') + .1, 2290, 360, 1.7], [T0('p6') - .5, 2180, 380, 1.8], [T0('p6') + .1, xAt(Ro, T0('p6')) - 20, 400, 2.2], [T1('p6') + 1.4, 2250, 400, 1.2], [S.B[1] - .5, 3040, 400, 1.5]]; const Bk = [];
+    for (let t = S.B[0]; t < T0('p5') - .6; t += 1.5) Bk.push([t, xAt(Ar, t) + 230, 390, 1.1]); ov.forEach(q => Bk.push(q)); Bk.sort((x, y) => x[0] - y[0]); Bk.forEach(q => add(q[0], q[1], q[2], q[3], WB)); cut(S.C[0]); }
+  // C
+  add(S.C[0], 500, 400, 1.0, WC); add(S.C[0] + 3, 880, 400, 1.1, WC); add(T0('l2') - .2, 960, 440, 1.6, WC); add(S.C[1] - .3, 1030, 455, 2.4, WC); cut(S.E[0]);
+  // E: stand-off, retreat, the empty corridor
+  add(S.E[0], 700, 400, 1.0, WB); add(T0('r3') - .3, 600, 400, 1.2, WB); add(T0('l4') + .8, 400, 400, 1.0, WB); add(T0('a5'), 900, 400, 1.1, WB);
+  { const run = [[B1x = T0('r4') + 3.9, 1100], [T0('r4') + 6.4, 2050], [T0('l5') + 3.0, 2100], [T0('l5') + 5.1, 2850]]; run.forEach(([t, x]) => add(t, x + 150, 400, 1.15, WB)); }
+  add(T0('a6') - .2, 2500, 400, 1.1, WB); add(T0('l6') - .7, 2800, 400, 1.15, WB); add(T0('l6') + 1.2, 3000, 400, 1.3, WB); add(T0('l6') + 3.4, 2800, 380, 1.2, WB); add(T0('l6') + 8.0, 3000, 380, 1.6, WB); add(S.E[1] - .3, 3040, 400, 1.9, WB); cut(S.F[0]);
+  // F
+  add(S.F[0], 700, 400, 1.2, WC); add(T0('a7') - .2, 800, 380, 1.7, WC); add(T0('r6') - .2, 560, 400, 1.2, WC); add(T0('l7'), 420, 400, 1.5, WC); add(T0('r7'), 800, 360, 2.2, WC); add(S.F[1] - .3, 300, 420, 1.3, WC); cut(S.G[0]);
+  // G
+  add(S.G[0], 2800, 400, 1.4, WB); add(S.G[0] + 3, 2700, 400, 1.2, WB); add(S.G[1] - .3, 2300, 400, 1.1, WB); cut(S.H[0]);
+  // H
+  add(S.H[0], 1000, 400, 1.0, WA); add(T0('l8') - .3, 1020, 390, 1.6, WA); add(T0('l9') - .2, 1020, 380, 1.8, WA); add(T1('l9') + .4, 1200, 360, 1.3, WA); add(END - 18, 1430, 400, 1.9, WA); add(END - 12.6, 1430, 400, 3.2, WA); add(END, 1430, 400, 3.2, WA);
+  const out = []; k.sort((a, b) => a[0] - b[0]); k.forEach(q => { if (!out.length || q[0] > out[out.length - 1][0]) out.push(q); }); cam.track(out);
+  cam.shake([[T0('r3') + .15, T0('r3') + .6, 8, 24], [T0('r4') + .2, T0('r4') + .7, 8, 24], [T0('l6') + 8.5, T0('l6') + 9, 12, 26], [T1('r7') + 2.9, T1('r7') + 3.4, 12, 26]]);
+}
+/* ================= overlays, cards ================= */
+const gr = [1, 2, 3].map(i => { const f = el('filter', { id: 'gr' + i, x: 0, y: 0, width: '100%', height: '100%' }, D); el('feTurbulence', { type: 'fractalNoise', baseFrequency: '.85', numOctaves: 2, seed: i * 7 }, f); el('feColorMatrix', { type: 'saturate', values: '0' }, f); const r = el('rect', { width: 1280, height: 720, filter: `url(#gr${i})`, opacity: .1 }, E.layers.fx); r.style.mixBlendMode = 'overlay'; return r; });
+for (let i = 0; i < 3; i++) { const w = []; for (let t = 0; t < END; t += .18) if (Math.round(t / .18) % 3 === i) w.push([t, t + .18]); E.vis(gr[i], w); }
+E.vignette([[0, .5], [END, .6]]);
+[S.A[1], S.B[1], S.C[1], S.E[1], S.F[1], S.G[1]].forEach(t => E.cut(t, .3));
+E.card(0, S.A[0] - .2, [{ text: 'СЛЕПОЕ ПЯТНО', size: 130, y: 350, color: '#d9d9de' }, { text: 'не отводи взгляд', size: 40, y: 430, color: '#7a7f8c', weight: 400 }], '#000');
+// the last blink
+{ const bl = el('rect', { width: 1280, height: 720, fill: '#000' }, E.layers.top); E.anim(bl, [[0, { opacity: 0 }], [END - 12.5, { opacity: 0 }], [END - 12.49, { opacity: 1 }], [END - 11.9, { opacity: 1 }], [END - 11.89, { opacity: 0 }], [END - 7.5, { opacity: 0 }], [END - 7.4, { opacity: 1 }], [END, { opacity: 1 }]]); }
+E.card(END - 5.5, END + 4, [{ text: 'СЛЕПОЕ ПЯТНО', size: 100, y: 360, color: '#c8c8d0' }], '#000');
+window.TOTAL = E.TOTAL;
+window.seek = t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; });
+</script>
+</body>
+</html>

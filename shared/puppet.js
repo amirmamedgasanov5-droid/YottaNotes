@@ -309,6 +309,20 @@
   /* ---------- pose library (facing right; flip mirrors everything) ----------
      joints: thighL shinL thighR shinR torso head armL foreL armR foreR (degrees, clockwise +).
      Negative on an arm/leg = swings forward (to the right); torso positive = leans forward. */
+  /* P.run: a proper run cycle: big leg swing with heel kick, bent elbows pumping, forward lean. step = seconds per stride half, amp = thigh swing (deg) */
+  P.run = (p, t0, t1, step = .27, amp = 34) => {
+    const pts = { thighL: [], thighR: [], shinL: [], shinR: [], armL: [], armR: [], foreL: [], foreR: [], torso: [], head: [] };
+    Object.keys(pts).forEach(k => pts[k].push([t0 - .05, 0]));
+    let s = 1;
+    for (let t = t0; t < t1; t += step) {
+      pts.thighL.push([t, amp * s]); pts.thighR.push([t, -amp * s]);
+      pts.shinL.push([t, s > 0 ? 100 : 28]); pts.shinR.push([t, s > 0 ? 28 : 100]);
+      pts.armL.push([t, -52 * s]); pts.armR.push([t, 52 * s]);
+      pts.foreL.push([t, -88]); pts.foreR.push([t, -88]);
+      pts.torso.push([t, 15]); pts.head.push([t, -9]); s = -s;
+    }
+    Object.keys(pts).forEach(k => { pts[k].push([t1, 0]); p.rot(k, pts[k]); });
+  };
   const J = ['thighL', 'shinL', 'thighR', 'shinR', 'torso', 'head', 'armL', 'foreL', 'armR', 'foreR'];
   const POSE = {
     stand:    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
