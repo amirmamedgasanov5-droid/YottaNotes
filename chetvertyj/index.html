@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Четвёртый</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000}
+  body{display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;overflow:hidden;background:#000}
+  svg{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:"DejaVu Sans","Trebuchet MS","Segoe UI",system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="stage"><svg id="svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"></svg></div>
+<script src="../shared/engine.js"></script>
+<script src="../shared/puppet.js"></script>
+<script src="../shared/fx.js"></script>
+<script src="lines.js"></script>
+<script>
+E.TOTAL = 68; E.W = 1280; E.H = 720; const END = 68;
+const { el, G, raw } = E; const OUT = '#05070b';
+const L = {}; LINES.forEach(l => L[l.key] = l);
+const T0 = k => L[k].t, T1 = k => L[k].end;
+const wins = (who, a = 0, b = 999) => LINES.filter(l => l.who === who && l.t >= a && l.t < b).map(l => [l.t, l.end]);
+function fill(list, end = END, first = 'neutral') { const o = []; const pts = list.slice().sort((a, b) => a[0] - b[0]); if (!pts.length || pts[0][0] > 0) pts.unshift([0, first]); pts.forEach((p, i) => o.push([p[0], i + 1 < pts.length ? pts[i + 1][0] : end, p[1]])); return o; }
+let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const RS = 1.35, FY = 790, ST = P.POSE.stand;
+function trk(node, pts) { let x = 0, y = 0, r = 0, s = 1, f = 1, o = 1, uo = pts.some(p => p[6] !== undefined); const srt = pts.slice().sort((a, b) => a[0] - b[0]).filter((q, k, arr) => k === 0 || q[0] > arr[k - 1][0]); E.anim(node, srt.map(([t, px, py, pr, ps, pf, po]) => { if (px !== undefined) x = px; if (py !== undefined) y = py; if (pr !== undefined) r = pr; if (ps !== undefined) s = ps; if (pf !== undefined) f = pf; if (po !== undefined) o = po; const fr = { transform: `translate(${x}px,${y}px) rotate(${r}deg) scale(${s * f},${s})` }; if (uo) fr.opacity = o; return [t, fr]; })); }
+const txt = (p, x, y, s, size = 40, col = '#fff', anchor = 'middle', w = 800) => { const t = el('text', { x, y, 'font-size': size, 'font-weight': w, fill: col, 'text-anchor': anchor }, p); t.textContent = s; return t; };
+const D = E.defs;
+const rgrad = (id, cx, cy, r, stops) => { const g = el('radialGradient', { id, cx, cy, r, fx: cx, fy: cy }, D); stops.forEach(([o, c, a = 1]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g)); };
+rgrad('candle', .5, .66, .62, [[0, '#000', 0], [.45, '#000', .28], [1, '#000', .93]]); rgrad('cglow', .5, .5, .5, [[0, '#ffc060', .55], [1, '#ffc060', 0]]);
+function place(p, t, x, y = FY, flip = 1, rot = 0, sc = RS) { p.cur = { x, y, flip, rot, sc }; p.go([[t, x, y, flip, rot, sc]]); }
+function put(p, t, patch) { const c = Object.assign({}, p.cur, patch); p.go([[t, c.x, c.y, c.flip, c.rot, c.sc]]); p.cur = c; }
+function jump(p, t, patch) { const c = p.cur; p.go([[t - .001, c.x, c.y, c.flip, c.rot, c.sc]]); put(p, t, patch); }
+
+/* ---------- the room ---------- */
+E.scene(0, END, g => {
+  raw(g, `<rect width="1280" height="720" fill="#0c1018"/><rect y="560" width="1280" height="160" fill="#080b10"/><rect x="60" y="90" width="300" height="360" fill="#0d1d33" stroke="#24344c" stroke-width="12"/><path d="M210 90 V450 M60 270 H360" stroke="#24344c" stroke-width="8"/><polygon points="60,450 360,450 640,720 -120,720" fill="#7ea0d8" opacity=".07"/><rect x="40" y="70" width="40" height="400" fill="#2a1b24"/><rect x="340" y="70" width="40" height="400" fill="#2a1b24"/><rect x="760" y="140" width="300" height="190" fill="#141c26" stroke="#24344c" stroke-width="6"/><rect x="1080" y="260" width="180" height="330" fill="#1a1620" stroke="#0a0810" stroke-width="5"/><rect x="520" y="110" width="200" height="130" fill="#1b2430" stroke="#2c3a4c" stroke-width="5"/>`);
+  raw(g, `<path d="M780 175 h260 M780 215 h260 M780 255 h260" stroke="#2b3a4e" stroke-width="3"/><circle cx="1170" cy="400" r="40" fill="#0e0c14"/><rect x="1130" y="440" width="80" height="150" fill="#0e0c14"/><circle cx="620" cy="175" r="30" fill="#2a3a52" stroke="#05070b" stroke-width="3"/><path d="M620 175 v-18 M620 175 l12 8" stroke="#8a9ab4" stroke-width="3"/>`);
+  for (let i = 0; i < 30; i++) { const d = el('circle', { r: .8 + rnd() * 1.4, fill: '#cfe0ff', opacity: .4 }, g); const x0 = 80 + rnd() * 280; const a = []; for (let t = 0; t < END; t += 4) a.push([t, { transform: `translate(${x0 + Math.sin(t + i) * 24}px,${120 + ((t * 18 + i * 40) % 320)}px)` }]); E.anim(d, a); }
+});
+
+/* ---------- people ---------- */
+const SPEC = {
+  A: { skin: '#e6b48e', hair: 'short', hairColor: '#2b1d12', top: 'jacket', topColor: '#33445c', bottom: 'pants', bottomColor: '#21252d', shoes: '#15171c', scale: .98, brow: '#2b1d12', eyeMosaic: true },
+  L: { skin: '#f2c9a0', hair: 'long', hairColor: '#3a2314', top: 'jacket', topColor: '#7d3548', bottom: 'pants', bottomColor: '#252a34', shoes: '#15171c', scale: .92, cheeks: true, brow: '#3a2314', eyeMosaic: true },
+  R: { skin: '#d9a273', hair: 'spiky', hairColor: '#141414', top: 'tee', topColor: '#2f7d5a', emblem: 'ball', bottom: 'pants', bottomColor: '#30343c', shoes: '#15171c', scale: 1.0, belly: 8, brow: '#141414', eyeMosaic: true },
+  G: { skin: '#dccfc0', hair: 'short', hairColor: '#0c0c0c', top: 'jacket', topColor: '#2a2d34', bottom: 'pants', bottomColor: '#15171c', shoes: '#0c0c0c', scale: 1.0, brow: '#0c0c0c', eyeMosaic: true }
+};
+const Gs = P.make(E.layers.actors, SPEC.G), Ro = P.make(E.layers.actors, SPEC.R), Le = P.make(E.layers.actors, SPEC.L), Ar = P.make(E.layers.actors, SPEC.A);
+const everyone = [Gs, Ro, Le, Ar];
+E.layers.actors.style.filter = 'drop-shadow(-2px -2px 0 rgba(130,170,255,.35)) contrast(1.06)';
+
+/* ---------- the table is in front of everyone (their legs are under it) ---------- */
+const fg = E.G(E.svg); E.layers.actors.after(fg);
+raw(fg, `<rect x="230" y="520" width="860" height="40" rx="8" fill="#4a2e1c" stroke="#05070b" stroke-width="5"/><rect x="250" y="556" width="820" height="170" fill="#2e1c10" stroke="#05070b" stroke-width="5"/><rect x="230" y="516" width="860" height="8" fill="#6a4630" opacity=".7"/>`);
+const flames = [];
+[[580, 18], [650, 26], [725, 20]].forEach(([x, h], i) => { const c = E.G(fg); raw(c, `<rect x="${x - 9}" y="${500 - h * 1.7}" width="18" height="${h * 1.7 + 22}" rx="4" fill="#e8dcc0" stroke="#05070b" stroke-width="3"/>`); const f = E.G(fg); raw(f, `<path d="M${x} ${500 - h * 1.7 - 34} Q${x + 12} ${500 - h * 1.7 - 12} ${x} ${500 - h * 1.7} Q${x - 12} ${500 - h * 1.7 - 12} ${x} ${500 - h * 1.7 - 34}Z" fill="#ffb347"/><ellipse cx="${x}" cy="${500 - h * 1.7 - 12}" rx="5" ry="9" fill="#fff3c0"/>`); E.flicker(f, 1, 4 + i); flames.push(f); c.dataset.i = i; });
+const phone = E.G(fg); raw(phone, `<rect x="468" y="496" width="62" height="28" rx="5" fill="#0b0d12" stroke="#05070b" stroke-width="3"/><rect x="474" y="500" width="50" height="18" rx="2" fill="#6aa8ff" opacity=".65"/>`);
+// the dark: a ring of shadow around the candlelight; blackouts are fully black
+const shade = E.G(fg); raw(shade, `<rect x="-40" y="-40" width="1360" height="800" fill="url(#candle)"/><ellipse cx="650" cy="450" rx="360" ry="220" fill="url(#cglow)"/>`);
+const BO = [[T1('l2') + .55, T1('l2') + .95, 1190, 1060], [T1('l3') + .45, T1('l3') + .95, 1060, 960], [T1('l4') + .3, T0('l5') - .25, 960, 760], [T1('r5') + .4, T1('r5') + 3.4, 760, 420]];
+const blk = el('rect', { width: 1280, height: 720, fill: '#000' }, fg); { const f = [[0, { opacity: 0 }]]; BO.forEach(([a, b]) => { f.push([a - .001, { opacity: 0 }], [a, { opacity: 1 }], [b, { opacity: 1 }], [b + .001, { opacity: 0 }]); }); E.anim(blk, f); }
+flames.forEach(f => { /* flames go out during the blackouts */ });
+
+/* ---------- placement ---------- */
+Ro.show([[0, T1('r5') + .4]]); Le.show([[0, END]]); Ar.show([[0, END]]); Gs.show([[0, END]]);
+place(Ro, 0, 400); place(Le, 0, 560); place(Ar, 0, 900); place(Gs, 0, BO[0][2]);
+BO.forEach(([a, b, x0, x1]) => { jump(Gs, a, { x: x1 }); });
+P.seq(Gs, [[0, 'relaxed']]); P.seq(Ro, [[0, 'relaxed'], [T0('r4') - .2, 'guard'], [T1('r4') + .3, 'relaxed'], [T0('r5') - .1, 'guard']]);
+P.seq(Le, [[0, 'relaxed'], [T0('l3') - .1, 'point'], [T1('l3') + .6, 'relaxed'], [T0('l5') - .1, 'hug'], [T1('l5') + .5, 'relaxed']]);
+P.seq(Ar, [[0, 'relaxed'], [T0('a2') - .1, 'shrug'], [T1('a2') + .4, 'relaxed'], [T0('a4') - .1, 'point'], [T1('a4') + .4, 'relaxed']]);
+Gs.mood([[0, END, 'happy']]);
+Ro.mood(fill([[0, 'smug'], [T0('l2'), 'worry'], [T0('r4'), 'shock'], [T0('r5'), 'shock']])); Le.mood(fill([[0, 'neutral'], [T0('l1'), 'worry'], [T0('l2'), 'shock'], [T0('l6'), 'worry']])); Ar.mood(fill([[0, 'neutral'], [T0('a2'), 'angry'], [T0('a3'), 'worry'], [T0('a5'), 'shock']]));
+Ro.talk(wins('R'), 5); Le.talk(wins('L'), 4); Ar.talk(wins('A'), 3);
+everyone.forEach(p => p.flush());
+
+/* ---------- selfie overlays ---------- */
+function selfie(t0, t1, three) {
+  const o = E.G(E.layers.fx); E.anim(o, [[0, { opacity: 0 }], [t0 - .001, { opacity: 0 }], [t0, { opacity: 1 }], [t1, { opacity: 1 }], [t1 + .001, { opacity: 0 }]]);
+  raw(o, `<rect x="360" y="60" width="560" height="600" rx="40" fill="#0a0b10" stroke="#2c303a" stroke-width="12"/><rect x="384" y="96" width="512" height="528" rx="20" fill="#1a2030"/>`);
+  const ppl = three ? [[480, '#7d3548', 1], [640, '#33445c', 1], [800, '#2a2d34', 2]] : [[460, '#2f7d5a', 1], [570, '#7d3548', 1], [700, '#33445c', 1], [820, '#2a2d34', 2]];
+  ppl.forEach(([x, c, kind]) => { raw(o, `<rect x="${x - 38}" y="470" width="76" height="160" rx="18" fill="${c}"/><circle cx="${x}" cy="400" r="48" fill="${kind === 2 ? '#dccfc0' : '#e0b890'}"/>`); for (let r = 0; r < 2; r++) for (let q = 0; q < 6; q++) raw(o, `<rect x="${x - 36 + q * 12}" y="${382 + r * 12}" width="12.4" height="12.4" fill="${(q + r) % 2 ? '#3b3430' : '#9a7a5a'}"/>`); if (kind === 2) raw(o, `<path d="M${x - 24} 432 Q${x} 458 ${x + 24} 432" fill="none" stroke="#050505" stroke-width="5"/>`); });
+  txt(o, 640, 600, three ? '03:14' : '23:41', 28, '#8a96b0', 'middle', 700);
+}
+selfie(T0('l3') + 1.9, T1('l3') + 2.4, false); selfie(T0('l6') - .1, T1('l6') + 1.6, true);
+
+/* ---------- camera: hard cuts to whoever speaks ---------- */
+const cam = FX.camera([E.layers.scenes, E.layers.actors, fg]); const fxw = E.G(cam.inner);
+{
+  const X = { R: 400, L: 560, A: 900 }, k = []; const W = [640, 400, 1.0];
+  const push = (t, cx, cy, z) => k.push([t, cx, cy, z]);
+  push(0, ...W);
+  LINES.forEach(l => { const x = X[l.who]; push(l.t - .05, x, 340, 1.7); push(l.end + .15, x, 345, 1.82); push(l.end + .16, ...W); });
+  BO.forEach(([a, b]) => { push(a - .01, 640, 380, 1.0); push(a, 640, 380, 1.15); push(b, 640, 380, 1.0); });
+  push(T0('l2') + 1.0, 560, 340, 1.25); // slow dread after "four breaths"
+  k.sort((a, b) => a[0] - b[0]); const out = []; k.forEach(q => { const z = q[3]; const cx = Math.min(1280 - 640 / z, Math.max(640 / z, q[1])), cy = Math.min(720 - 360 / z, Math.max(360 / z, q[2])); if (!out.length || q[0] > out[out.length - 1][0]) out.push([q[0], cx, cy, z]); });
+  cam.track(out);
+  cam.shake(BO.map(([a]) => [a, a + .5, 7, 24]).concat([[T0('r5') + 1.0, T0('r5') + 1.4, 6, 22]]));
+}
+/* ---------- overlays, cards ---------- */
+const gr = [1, 2, 3].map(i => { const f = el('filter', { id: 'gr' + i, x: 0, y: 0, width: '100%', height: '100%' }, D); el('feTurbulence', { type: 'fractalNoise', baseFrequency: '.85', numOctaves: 2, seed: i * 7 }, f); el('feColorMatrix', { type: 'saturate', values: '0' }, f); const r = el('rect', { width: 1280, height: 720, filter: `url(#gr${i})`, opacity: .11 }, E.layers.fx); r.style.mixBlendMode = 'overlay'; return r; });
+for (let i = 0; i < 3; i++) { const w = []; for (let t = 0; t < END; t += .18) if (Math.round(t / .18) % 3 === i) w.push([t, t + .18]); E.vis(gr[i], w); }
+E.vignette([[0, .5], [END, .6]]);
+E.card(0, 3.4, [{ text: 'ЧЕТВЁРТЫЙ', size: 140, y: 350, color: '#d9d9de' }, { text: 'нас было трое', size: 40, y: 430, color: '#7a7f8c', weight: 400 }], '#000');
+E.card(T1('l6') + 1.8, END + 4, [{ text: 'ЧЕТВЁРТЫЙ', size: 100, y: 360, color: '#c8c8d0' }], '#000');
+window.TOTAL = E.TOTAL;
+window.seek = t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; });
+</script>
+</body>
+</html>
