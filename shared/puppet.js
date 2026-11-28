@@ -198,6 +198,17 @@
     if (S.glasses) { el('circle', { cx: -16, cy: -272, r: 17, fill: '#cfeaff', opacity: .35, stroke: OUT, 'stroke-width': 3.4 }, H); el('circle', { cx: 16, cy: -272, r: 17, fill: '#cfeaff', opacity: .35, stroke: OUT, 'stroke-width': 3.4 }, H); el('path', { d: 'M-0 -272 L0 -272', stroke: OUT, 'stroke-width': 3 }, H); el('line', { x1: -33, y1: -274, x2: -44, y2: -268, stroke: OUT, 'stroke-width': 3 }, H); el('line', { x1: 33, y1: -274, x2: 44, y2: -268, stroke: OUT, 'stroke-width': 3 }, H); }
     if (S.headset) { el('path', { d: 'M-46 -266 Q-50 -328 0 -326 Q50 -328 46 -266', fill: 'none', stroke: '#2a2a30', 'stroke-width': 6, 'stroke-linecap': 'round' }, H); el('rect', { x: -56, y: -280, width: 16, height: 26, rx: 7, fill: '#2a2a30', stroke: OUT, 'stroke-width': 2 }, H); el('path', { d: 'M-48 -256 Q-46 -232 -20 -224', fill: 'none', stroke: '#2a2a30', 'stroke-width': 4, 'stroke-linecap': 'round' }, H); el('circle', { cx: -18, cy: -224, r: 7, fill: '#3a3a42', stroke: OUT, 'stroke-width': 2 }, H); }
     if (S.mustache) path(F, 'M-18 14 Q-8 8 0 14 Q8 8 18 14 Q10 22 0 18 Q-10 22 -18 14 Z', S.mustache, { 'stroke-width': 2 });
+    // censorship mosaic over the eyes (optional): two pixel variants that alternate
+    const maskVars = [];
+    if (S.eyeMosaic) {
+      const SK = ['#d9a878', '#c18f62', '#a87449', '#e6c19a', '#8d6140', '#3b3430'];
+      let rs = 12345 + (S.scale || 1) * 100;
+      const rr = () => (rs = (rs * 9301 + 49297) % 233280) / 233280;
+      const mk = () => { const g = G(F); for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) { let f = SK[Math.floor(rr() * SK.length)]; if (rr() < .12) f = '#2b2522'; el('rect', { x: -34 + c * 11.4, y: -34 + r * 12.2, width: 11.8, height: 12.6, fill: f }, g); } return g; };
+      maskVars.push(mk(), mk());
+      const wsA = [], wsB = []; for (let t = 0, k = 0; t < E.TOTAL; t += .32, k++) (k % 2 ? wsA : wsB).push([t, t + .32]);
+      E.vis(maskVars[0], wsA); E.vis(maskVars[1], wsB);
+    }
 
     const obj = { root, world, rig, breath, parts, mouth, mClosed, eyes: { L: eL, R: eR }, brows: { L: bL, R: bR }, spec: S, tracks: {}, rootSegs: [], mouthKeys: [], flat: null };
 
